@@ -93,3 +93,81 @@ Admin (all gated by `requireAdmin()`):
 - Reviews: only a signed-in customer with a PAID-or-later order containing the product can submit (verified = true).
   One review per product per customer. Questions: anyone, with honeypot and rate limit. Everything starts PENDING.
 - Every new action: Zod → (requireAdmin | requireCustomer where relevant) → rate limit for public forms.
+
+## v2.1 — Payment methods and customer proof of payment (designed 2026-12-01, not built)
+Goal: the customer can pay without talking to anyone. The admin turns payment methods on or off and fills in each
+method's details (for example a Bitcoin address and its network). The customer sends the payment and uploads a
+screenshot or receipt. The admin checks it and marks the order paid. This replaces the "optional proof, uploaded by the
+admin" part of V5/V9. No payment provider is integrated (B9 still open).
+
+### Decisions
+| # | Decision | Why |
+|---|---|---|
+| P1 | Only an admin can mark an order PAID. A customer upload moves the order to `PAYMENT_SUBMITTED` and nothing more. The admin checks the wallet or bank account (outside the system) before approving. | A screenshot or receipt is easy to fake. It tells the admin where to look; it does not prove payment by itself. |
+| P2 | Changing payment details asks for the admin password again, emails the store inbox (old → new, which admin, when), adds a row to a change log, and each method shows "last changed". | A compromised admin account could quietly swap the wallet address and receive every payment. This is the main risk of the feature. |
+| P3 | Prices stay in USD. For crypto the customer sends the equivalent at the time of payment. No exchange-rate API. | No new third-party service (CLAUDE.md). The admin checks the amount (P6). |
+| P4 | Under the payment details, the order page tells the customer to check that the first and last 6 characters of a pasted address match. | Clipboard-hijacking malware replaces copied wallet addresses. |
+| P5 | **Unpaid orders do not reserve stock.** Checkout still refuses items that are out of stock at that moment, but counted stock (V7) is decremented when the admin approves the payment, not at checkout. If stock is too low at approval, the admin is warned and chooses: approve anyway (back-order) or reject. Any refund happens outside the system. | Client decision: an unpaid order should not hold stock for 14 days. Changes V7. |
+| P6 | Underpaid → reject with reason "amount short". Overpaid → approve with a note. There is no fixed % tolerance: the admin decides whether the amount received covers the order total. | Client decision. |
+| P7 | Method types: `crypto`, `bank` (bank transfer / ACH / wire), `p2p` (Zelle, Cash App, Venmo and similar), `other` (free text only). Every type is available, and the admin turns each method on or off. One coin on two networks is two methods (for example "USDT (TRC-20)" and "USDT (ERC-20)"). | Client decision. Funds sent on the wrong network are usually lost, so the network is part of the method's name. |
+| P8 | Proof is **required**. The thank-you screen after checkout is the upload screen (one minimal page, not an extra step). The confirmation email links back to the same page. | Client decision: fewest steps, no conversation needed. |
+| P9 | Orders still unpaid after **14 days** (`PENDING_PAYMENT`, including rejected ones) are cancelled automatically. Reminder emails on day 3 and day 12. A daily cPanel cron job calls a secret-protected route. As a fallback, the same check runs when an admin opens the overview. | Client decision (14 days). Shared cPanel has cron but no shell (doc 09, 2026-11-21). |
+| P10 | Optional discount or fee per method, as a % of the product subtotal (negative = discount, 0 = none). The admin sets it. Checkout re-computes it on the server like every other price, and the order stores it. | Client decision. Money rules unchanged (integer cents, server pricing). |
+| P11 | The admin verifies payments. Each decision records which admin made it. | Client decision. Ready for more than one admin later. |
+| P12 | If the customer gives a transaction ID, the admin sees it as a link to a public block explorer for that network. Only a link, not an API call. | Faster checking with no new service. |
+
+### Order states
+```
+PENDING_PAYMENT ──(customer uploads proof)──► PAYMENT_SUBMITTED ──(admin approves)──► PAID ──► PROCESSING ──► SHIPPED ──► DELIVERED
+       ▲                                              │
+       └──────────────(admin rejects + reason)────────┘
+PENDING_PAYMENT / PAYMENT_SUBMITTED ──(admin)──► CANCELLED
+PENDING_PAYMENT ──(14 days, no approved payment)──► CANCELLED (automatic)
+```
+- The customer can upload only in `PENDING_PAYMENT` (a rejection puts the order back there).
+- `PAYMENT_SUBMITTED` is never cancelled automatically: the admin has to decide.
+- Cancelling an unpaid order no longer touches stock (P5). Cancelling a PAID-or-later order restores counted stock and voids the commission, as today.
+
+### Schema (one migration)
+```
+settings.paymentMethods  [{ id, type crypto|bank|p2p|other, label, enabled, sort,
+                            fields: crypto  {coin, network, address, memo?}
+                                    bank    {bankName, accountName, accountNumber, routing?, swift?, iban?}
+                                    p2p     {service, handle, payeeName}
+                                    other   {}
+                            instructions (markdown, extra text), adjustPercent int (-50..50, 0 = none),
+                            updatedAt, updatedBy }]
+                         Existing methods become type `other` and keep their instructions.
+orders (+)               status adds PAYMENT_SUBMITTED; paymentAdjustCents int 0 (P10 snapshot);
+                         paymentDetails json (snapshot of the method's fields at checkout, so a later change does
+                         not alter what this customer was told to pay); autoCancelAt; remindersSent int 0
+payment_submissions      id, orderId FK cascade, files json [names in PRIVATE_DIR] (1-3), txId null,
+                         amountNote null, senderName null, ip, createdAt,
+                         status PENDING|APPROVED|REJECTED, reason null, adminId null, decidedAt null
+payment_method_changes   id, methodId, adminId, before json, after json, createdAt
+```
+`orders.paymentProof` (V9) stays for proofs attached the old way. New files are recorded in `payment_submissions`.
+
+### Routes
+| Path | What |
+|---|---|
+| `/order/[number]/` (+) | Signed link (`src/lib/order-token.ts`) or the signed-in owner. In `PENDING_PAYMENT`: amount, reference, method details with Copy buttons, a QR code for crypto (generated on the server, no third-party service), the address warning (P4) and the upload form. In `PAYMENT_SUBMITTED`: "We received your proof and will email you once it is confirmed." After a rejection: the reason and the upload form again. From PAID on: the existing status view. |
+| `/admin/orders/?status=PAYMENT_SUBMITTED` | Verification queue. Its count shows in the sidebar and on the overview. |
+| `/admin/orders/[id]` (+) | Payment card: expected amount, method snapshot, submissions with file preview, transaction ID + explorer link, Approve / Reject (reason list + note), stock warning (P5). |
+| `/admin/orders/[id]/proof/[file]` | Serves a submission file (admin only; replaces `/proof/`). |
+| `/admin/settings/` (+) | Payment methods by type, password re-entry on save, "last changed", change log. |
+| `/api/cron/payments` | Reminders + auto-cancel (P9). POST with a `CRON_SECRET` header, idempotent. `CRON_SECRET` goes in `.env.example`. |
+
+### Server rules
+- Upload: order token or the signed-in owner; order must be `PENDING_PAYMENT`; 1-3 files, jpg/png/webp/pdf ≤ 5 MB each, file signature checked (as V9), stored in `PRIVATE_DIR`; rate limit per order and per IP; Zod on the text fields. Creates a PENDING submission, moves the order to `PAYMENT_SUBMITTED`, logs an order event and emails the store inbox.
+- Approve (`requireAdmin`): order must be `PAYMENT_SUBMITTED`. In one transaction: submission → APPROVED, order → PAID with `paidAt`, counted stock decremented (P5; the warning is shown before confirming), affiliate commission earned, order event. Then the payment-confirmed email.
+- Reject (`requireAdmin`): a reason is required (amount short, wrong network, unreadable proof, no matching payment, other + note). Submission → REJECTED, order → `PENDING_PAYMENT`, order event, email to the customer with the reason and the upload link. The 14-day clock is not reset.
+- Save payment methods (`requireAdmin` + password check): Zod per type; a crypto address must be non-empty with no spaces; writes `payment_method_changes`; emails the store inbox.
+- Checkout: method must be enabled; `paymentAdjustCents` computed on the server; `paymentDetails` snapshot stored; stock checked but **not** decremented; `autoCancelAt` = created + 14 days.
+- Cron: reminder on day 3 and day 12 (`remindersSent` prevents repeats). Cancels `PENDING_PAYMENT` orders past `autoCancelAt`, with an order event and an email.
+
+### Emails
+New: proof received (store inbox), proof rejected (customer), payment reminder ×2 (customer), order cancelled for non-payment (customer), payment details changed (store inbox). The order confirmation now includes the method details and the upload link. Payment confirmed: unchanged.
+
+### Developer defaults (change here if the client prefers otherwise)
+Reminders on day 3 and day 12, a daily cron, and "approve anyway" for back-orders. The client set the 14 days. The client still has to enter the real wallet / bank / Zelle details in Settings (B4).
