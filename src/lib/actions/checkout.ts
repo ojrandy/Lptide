@@ -7,9 +7,10 @@ import { sqlite } from "@/db";
 import { formLocale, localePath } from "@/i18n/config";
 import { REF_COOKIE } from "@/lib/affiliate";
 import { getCustomer } from "@/lib/customer-auth";
-import { sendLowStockAlert, sendNewOrderToStore, sendOrderConfirmation } from "@/lib/email";
+import { sendNewOrderToStore, sendOrderConfirmation } from "@/lib/email";
 import { orderPath } from "@/lib/order-token";
 import { createOrderSync, OrderError, recordEmailFailure } from "@/lib/orders";
+import { paymentText, snapshotOf } from "@/lib/payments";
 import { getSettings } from "@/lib/queries/settings";
 import { allow, clientIp } from "@/lib/rate-limit";
 import { cartInputSchema, checkoutSchema, type CheckoutFields } from "@/lib/validation";
@@ -80,6 +81,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
       customerId: customer?.id ?? null,
       referralCode: (await cookies()).get(REF_COOKIE)?.value ?? null,
       paymentMethod: method?.label ?? "",
+      payment: method ? snapshotOf(method) : null,
       locale,
     });
   } catch (err) {
@@ -122,6 +124,8 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     warehouseName: quote.warehouse!.name,
     items: quote.lines,
     ...quote.totals,
+    paymentAdjustCents: order.adjustCents,
+    totalCents: order.totalCents,
     orderUrl: `${site}${orderPath(order.number)}`,
     paymentRef: order.paymentRef,
     paymentMethod: method?.label ?? null,
@@ -131,9 +135,9 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   after(async () => {
     if (!(await sendNewOrderToStore(data, storeInbox, `${site}/admin/orders/${order.id}/`)))
       recordEmailFailure(order.id, "store notification");
-    if (!(await sendOrderConfirmation(data, method?.instructions ?? settings.paymentInstructions, settings.contact.email)))
+    const payment = paymentText(method ? snapshotOf(method) : null, settings.paymentInstructions);
+    if (!(await sendOrderConfirmation(data, payment, settings.contact.email)))
       recordEmailFailure(order.id, "customer confirmation");
-    if (order.lowStock.length) await sendLowStockAlert(storeInbox, order.lowStock, `${site}/admin/products/`);
   });
 
   redirect(localePath(locale, orderPath(order.number)));

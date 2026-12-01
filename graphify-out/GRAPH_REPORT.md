@@ -1,69 +1,74 @@
-# Graph Report - lppeptide  (2026-11-21)
+# Graph Report - lppeptide  (2026-12-01)
 
 ## Corpus Check
-- 246 files · ~335,590 words
+- 291 files · ~412,394 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 20 file(s) not represented in the graph (top: .css 17, .example 1, (none) 1)
 
 ## Summary
-- 1074 nodes · 2508 edges · 71 communities (58 shown, 13 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 124 edges (avg confidence: 0.86)
+- 1585 nodes · 4460 edges · 92 communities (74 shown, 18 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 152 edges (avg confidence: 0.86)
 - Token cost: 482,938 input · 0 output
 
+## Graph Freshness
+- Built from commit: `706b8851`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
+
 ## Community Hubs (Navigation)
-- Admin Layout & Framework Deps
-- Store Layout & COA Pages
-- Admin Orders & Products Pages
-- Content Page Routes
+- ShelfResults.tsx
+- lucide-react
+- formatCents
+- ContentPages.tsx
 - Zod Server Actions & Product Forms
-- Calculator Pages
-- Order Status & Admin Order Actions
+- metadata.ts
+- getSettings
 - Seed & Admin Scripts
 - Cart & Checkout Pages
 - Captured Help Pages
 - Home Videos, Footer & Product Top (screens)
-- Admin Nav & Auth
+- lib/auth.ts
 - Order Creation & Cart Quote
 - Node Scripts & Backups
-- Initial DB Migration
+- 0003_v2.sql
 - Dev Dependencies
 - Product Page & Warehouse Grid (screens)
 - Phase Plan, Migrate & Smoke
-- Admin Settings UI
-- DB Schema Types
+- client.tsx
+- schema.ts
 - TypeScript Config
 - Home Hero & Supply Sections (screens)
 - COA Library Content
 - COA, Calculator & Cart (screens)
 - Project Rules & Scope
 - Runtime Dependencies
-- Settings Actions
+- SettingsForms.tsx
 - npm Scripts
-- Checkout & Order Lookup Actions
+- payment-proof.ts
 - Catalog Cards & Product Claims
 - Order Flow Design Decisions
 - Admin Auth & Routing Design
-- Admin Login & Order Forms
+- orders/[id]/page.tsx
 - About Page Content
-- Data Model Rules
-- Pricing & Shipping Rules
+- Order Totals Rules (shipping, handling, minimum)
+- pricing.ts
 - Catalog Data Discrepancies
 - Parity Checker
 - URL & Slug Parity
 - Look-alike Design Rules
-- Customer Login & Account
+- getI18n
 - Product Families
-- Order Storage & Emails Design
+- product_prices Table
 - Content Source & Fixes
 - SQLite & Pure-JS Stack
-- Deployment Architecture
+- customer.ts
 - SEO, Backups & Launch
 - Affiliate Program Content
 - ESLint Config
 - Calculator Content
 - Promo & Scene Images
-- Upload Handling
-- Affiliate Page
+- [file]/page.tsx
+- queries/products.ts
 - Country List
 - Terms Content
 - Capture Summary Notes
@@ -78,89 +83,105 @@
 - Announcement Bar Token
 - Footer Token
 - Typography Tokens
+- GrowthForms.tsx
+- deploy.yml
+- useI18n
+- reviews.ts
+- (panel)/shipping/page.tsx
+- [lang]/page.tsx
+- next
+- [slug]/page.tsx
+- google-oauth.ts
+- v2.1 — Payment methods and customer proof of payment (designed and built 2026-12-01)
+- [number]/page.tsx
+- affiliate/page.tsx
+- translate.ts
+- check-v2.ts
+- checkout/page.tsx
+- deployment
 
 ## God Nodes (most connected - your core abstractions)
-1. `next` - 74 edges
-2. `requireAdmin()` - 42 edges
-3. `react` - 36 edges
-4. `getSettings()` - 33 edges
-5. `formatCents()` - 32 edges
-6. `getWarehouses()` - 26 edges
-7. `ProductPage()` - 23 edges
-8. `Button()` - 22 edges
-9. `lucide-react` - 19 edges
-10. `COA analytical library (24 reports by SKU and batch)` - 19 edges
+1. `next` - 78 edges
+2. `requireAdmin()` - 71 edges
+3. `getSettings()` - 70 edges
+4. `useI18n()` - 57 edges
+5. `react` - 50 edges
+6. `formatCents()` - 50 edges
+7. `sqlite` - 42 edges
+8. `getI18n()` - 37 edges
+9. `LocaleLink()` - 34 edges
+10. `Button()` - 33 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Routes` --references--> `requireAdmin()`  [INFERRED]
+  docs/10-v2-design.md → src/lib/auth.ts
+- `Server rules` --references--> `requireAdmin()`  [INFERRED]
+  docs/10-v2-design.md → src/lib/auth.ts
 - `placeOrder Checkout Flow` --implements--> `placeOrder()`  [INFERRED]
   docs/02-architecture.md → src/lib/actions/checkout.ts
 - `Folder Layout` --references--> `requireAdmin()`  [EXTRACTED]
   docs/02-architecture.md → src/lib/auth.ts
 - `P4 Cart, Checkout, Emails` --references--> `placeOrder()`  [EXTRACTED]
   prompt.md → src/lib/actions/checkout.ts
-- `Mutations Are Zod-Parsed Server Actions` --references--> `requireAdmin()`  [EXTRACTED]
-  CLAUDE.md → src/lib/auth.ts
-- `Admin Auth (lp_admin JWT cookie)` --references--> `requireAdmin()`  [EXTRACTED]
-  docs/07-admin-dashboard.md → src/lib/auth.ts
 
 ## Import Cycles
 - None detected.
 
 ## Hyperedges (group relationships)
-- **Checkout / order capture flow** — docs_02_architecture_place_order_flow, src_lib_actions_checkout_placeorder, docs_04_data_model_server_repricing, docs_04_data_model_order_items, docs_08_security_and_deployment_rate_limits, docs_07_admin_dashboard_emails [INFERRED 0.85]
-- **Admin authorization layers** — src_proxy, src_lib_auth_requireadmin, docs_07_admin_dashboard_admin_auth, docs_03_tech_stack_jose_bcryptjs [EXTRACTED 1.00]
-- **URL parity mechanisms** — docs_05_routes_and_seo_url_parity, docs_02_architecture_d6_keep_slugs_html, docs_09_project_tracker_single_hop_redirects, docs_05_routes_and_seo_product_route, scripts_smoke [INFERRED 0.85]
-- **Three-warehouse fulfillment model (stock, prices, shipping rules per warehouse)** — _capture_summary_cnfc_warehouse, _capture_summary_usfc_warehouse, _capture_summary_ausfc_warehouse, _capture_pages_help__shipping_us_warehouse_rate, _capture_pages_help__shipping_australia_warehouse_rate, _capture_pages_help__shipping_asia_warehouse_rate, _capture_products_warehouse_prices_warehouse_prices, _capture_pages_home_hot_products_by_warehouse [INFERRED 0.85]
-- **Research-use-only positioning across the site** — _capture_pages_home_research_use_disclaimer, _capture_pages_legal__terms_research_use_notice, _capture_pages_reconstitution_calculator_disclaimer, _capture_pages_category__weight_loss_metabolic_research_use_note, _capture_pages_about_core_standards [INFERRED 0.85]
 - **Affiliate commission lifecycle** — _capture_pages_affiliate_program_qualification, _capture_pages_affiliate_program_commission, _capture_pages_affiliate_program_hold_period, _capture_pages_affiliate_program_withdrawal, _capture_pages_affiliate_program_controls [EXTRACTED 1.00]
-- **Home page top-to-bottom sections: hero, supply model, supply assurance** — _capture_screens_01_home_hero_hero_banner, _capture_screens_02_home_supply_model_supply_model_section, _capture_screens_03_home_supply_assurance_supply_assurance_section [INFERRED 0.85]
-- **Shared card language: serif title, gold tag, gold bullets, outcome footer** — _capture_screens_01_home_hero_serif_display_headings, _capture_screens_01_home_hero_gold_pill_tag, _capture_screens_02_home_supply_model_gold_bullet_list, _capture_screens_03_home_supply_assurance_outcome_footer [INFERRED 0.85]
 - **Product buy-box purchase flow: price, ships-from warehouse, delivery country** — _capture_screens_06_product_top_sale_price, _capture_screens_06_product_top_ships_from_card, _capture_screens_06_product_top_country_select, _capture_screens_06_product_top_buy_box [EXTRACTED 1.00]
-- **Global site chrome: announcement bar, floating header, dark footer** — _capture_screens_04_home_videos_announcement_bar, _capture_screens_04_home_videos_floating_header, _capture_screens_05_footer_dark_footer [INFERRED 0.85]
-- **Product detail page layout: spec table + purchase panel + tabbed content sections** — _capture_screens_07_product_specs_tabs_spec_table, _capture_screens_07_product_specs_tabs_purchase_panel, _capture_screens_07_product_specs_tabs_tab_bar, _capture_screens_08_product_sections_section_card [INFERRED 0.85]
 - **Product card anatomy: stock badge, sale pricing, add-to-cart CTA** — _capture_screens_09_warehouse_grid_product_card, _capture_screens_09_warehouse_grid_stock_badge, _capture_screens_09_warehouse_grid_sale_pricing, _capture_screens_09_warehouse_grid_add_to_cart_button [EXTRACTED 1.00]
 - **Shared storefront chrome (announcement bar + floating header) across COA, calculator and cart pages** — _capture_screens_10_coa, _capture_screens_11_calculator, _capture_screens_12_cart_empty, _capture_screens_10_coa_announcement_bar, _capture_screens_10_coa_site_header [EXTRACTED 1.00]
-- **Reconstitution calculator flow: tool tab -> input form -> results panel** — _capture_screens_11_calculator_tool_sidebar_tabs, _capture_screens_11_calculator_reconstitution_form, _capture_screens_11_calculator_results_panel [INFERRED 0.85]
+- **Admin authorization layers** — src_proxy, src_lib_auth_requireadmin, docs_07_admin_dashboard_admin_auth, docs_03_tech_stack_jose_bcryptjs [EXTRACTED 1.00]
 - **LPPEPTIDE logo variants share one mark** — public_brand_lppeptide_logo_center_logo_hexagon, public_brand_lppeptide_logo_disc_logo_disc, public_brand_lppeptide_logo_center_lp_monogram [EXTRACTED 1.00]
 - **Lab/production scene imagery for storefront sections** — public_scenes_scene_lab_center_lab_scene, public_scenes_scene_production_vials_production_scene, public_scenes_scene_lab_center_lab_quality_imagery [INFERRED 0.75]
+- **Research-use-only positioning across the site** — _capture_pages_home_research_use_disclaimer, _capture_pages_legal__terms_research_use_notice, _capture_pages_reconstitution_calculator_disclaimer, _capture_pages_category__weight_loss_metabolic_research_use_note, _capture_pages_about_core_standards [INFERRED 0.85]
+- **Global site chrome: announcement bar, floating header, dark footer** — _capture_screens_04_home_videos_announcement_bar, _capture_screens_04_home_videos_floating_header, _capture_screens_05_footer_dark_footer [INFERRED 0.85]
+- **Product detail page layout: spec table + purchase panel + tabbed content sections** — _capture_screens_07_product_specs_tabs_spec_table, _capture_screens_07_product_specs_tabs_purchase_panel, _capture_screens_07_product_specs_tabs_tab_bar, _capture_screens_08_product_sections_section_card [INFERRED 0.85]
+- **Reconstitution calculator flow: tool tab -> input form -> results panel** — _capture_screens_11_calculator_tool_sidebar_tabs, _capture_screens_11_calculator_reconstitution_form, _capture_screens_11_calculator_results_panel [INFERRED 0.85]
+- **Shared card language: serif title, gold tag, gold bullets, outcome footer** — _capture_screens_01_home_hero_serif_display_headings, _capture_screens_01_home_hero_gold_pill_tag, _capture_screens_02_home_supply_model_gold_bullet_list, _capture_screens_03_home_supply_assurance_outcome_footer [INFERRED 0.85]
+- **Home page top-to-bottom sections: hero, supply model, supply assurance** — _capture_screens_01_home_hero_hero_banner, _capture_screens_02_home_supply_model_supply_model_section, _capture_screens_03_home_supply_assurance_supply_assurance_section [INFERRED 0.85]
+- **Three-warehouse fulfillment model (stock, prices, shipping rules per warehouse)** — _capture_summary_cnfc_warehouse, _capture_summary_usfc_warehouse, _capture_summary_ausfc_warehouse, _capture_pages_help__shipping_us_warehouse_rate, _capture_pages_help__shipping_australia_warehouse_rate, _capture_pages_help__shipping_asia_warehouse_rate, _capture_products_warehouse_prices_warehouse_prices, _capture_pages_home_hot_products_by_warehouse [INFERRED 0.85]
+- **Checkout / order capture flow** — docs_02_architecture_place_order_flow, src_lib_actions_checkout_placeorder, docs_04_data_model_server_repricing, docs_04_data_model_order_items, docs_08_security_and_deployment_rate_limits, docs_07_admin_dashboard_emails [INFERRED 0.85]
+- **URL parity mechanisms** — docs_05_routes_and_seo_url_parity, docs_02_architecture_d6_keep_slugs_html, docs_09_project_tracker_single_hop_redirects, docs_05_routes_and_seo_product_route, scripts_smoke [INFERRED 0.85]
 
-## Communities (71 total, 13 thin omitted)
+## Communities (92 total, 18 thin omitted)
 
-### Community 0 - "Admin Layout & Framework Deps"
-Cohesion: 0.05
-Nodes (94): next, react, inter, metadata, SITE, SITE, sitemap(), STATIC_PAGES (+86 more)
+### Community 0 - "ShelfResults.tsx"
+Cohesion: 0.19
+Nodes (20): RelatedPanel(), ChooseWarehouseButtons(), PickWarehouse, CatalogCard(), CategoryCard(), Rating(), Tags(), Props (+12 more)
 
-### Community 1 - "Store Layout & COA Pages"
-Cohesion: 0.05
-Nodes (59): lucide-react, GlobalNotFound(), inter, metadata, inter, metadata, StoreLayout(), viewport (+51 more)
+### Community 1 - "lucide-react"
+Cohesion: 0.19
+Nodes (15): lucide-react, HomePage(), ShopLayout(), AnnouncementBar(), CartCount(), ContextHeader(), ContextMenu(), NavLink() (+7 more)
 
-### Community 2 - "Admin Orders & Products Pages"
-Cohesion: 0.12
-Nodes (35): AdminOrderPage(), metadata, AdminOrdersPage(), metadata, AdminOverviewPage(), AdminProductsPage(), metadata, OrderDetails() (+27 more)
+### Community 2 - "formatCents"
+Cohesion: 0.16
+Nodes (31): A, AdminAffiliatePage(), metadata, AdminAffiliatesPage(), metadata, Row, TONE, AdminCustomersPage() (+23 more)
 
-### Community 3 - "Content Page Routes"
+### Community 3 - "ContentPages.tsx"
 Cohesion: 0.11
-Nodes (26): AboutPage(), metadata, ContactPage(), metadata, FaqPage(), metadata, FeesPage(), metadata (+18 more)
+Nodes (25): AboutPage(), generateMetadata, ContactPage(), generateMetadata, FaqPage(), generateMetadata, FeesPage(), generateMetadata (+17 more)
 
 ### Community 4 - "Zod Server Actions & Product Forms"
-Cohesion: 0.15
-Nodes (29): Zod Validation, AdminProductPage(), metadata, BasicsForm(), CoaUpload(), ContentEditor(), dollars(), ImageManager() (+21 more)
+Cohesion: 0.13
+Nodes (32): Zod Validation, AdminProductPage(), metadata, AdminProductsPage(), metadata, ContentEditor(), dollars(), EnabledToggle() (+24 more)
 
-### Community 5 - "Calculator Pages"
-Cohesion: 0.17
-Nodes (22): metadata, Page(), metadata, Page(), metadata, Page(), CalculatorShell(), TABS (+14 more)
+### Community 5 - "metadata.ts"
+Cohesion: 0.14
+Nodes (27): CartPage(), generateMetadata, generateMetadata, Page(), generateMetadata, generateMetadata, Page(), generateMetadata (+19 more)
 
-### Community 6 - "Order Status & Admin Order Actions"
-Cohesion: 0.17
-Nodes (24): ORDER_STATUSES, orderEvents, OrderStatus, noteSchema, resendOrderEmail(), resendSchema, statusSchema, updateOrderStatus() (+16 more)
+### Community 6 - "getSettings"
+Cohesion: 0.08
+Nodes (59): POST(), CoaCodePage(), generateMetadata(), generateStaticParams(), instant, load(), CoaPage(), generateMetadata (+51 more)
 
 ### Community 7 - "Seed & Admin Scripts"
-Cohesion: 0.11
-Nodes (23): bcryptjs, zod, input, bySort(), categoryIn, COZE_FIXES, excludedSet(), fixName() (+15 more)
+Cohesion: 0.09
+Nodes (28): bcryptjs, zod, input, bySort(), categoryIn, COZE_FIXES, excludedSet(), fixName() (+20 more)
 
 ### Community 8 - "Cart & Checkout Pages"
-Cohesion: 0.16
-Nodes (17): CartPage(), metadata, CheckoutPage(), metadata, CartView(), shippingLabel(), useQuote(), CheckoutForm() (+9 more)
+Cohesion: 0.20
+Nodes (21): blockerText(), CartView(), noop(), PrivateNote(), problemText(), shippingLabel(), useQuote(), CheckoutForm() (+13 more)
 
 ### Community 9 - "Captured Help Pages"
 Cohesion: 0.11
@@ -170,21 +191,21 @@ Nodes (22): FAQ page (/help/faq/), FAQ: Ordering (checkout from account, reorder
 Cohesion: 0.11
 Nodes (23): Navy announcement bar (Welcome to Lp / Telegram notice), A closer look section heading, Floating rounded white header pill (logo, Affiliate, COA, search/account/cart icons), Pale blue-grey section background, Home - A closer look videos section (screenshot), 4-column square video card grid with 'videos' captions (placeholders unloaded), Footer brand block (logo, LPPEPTIDE, FOR RESEARCH USE ONLY, email, phone), Copyright line (2026 LPPEPTIDE) (+15 more)
 
-### Community 11 - "Admin Nav & Auth"
-Cohesion: 0.15
-Nodes (18): PanelLayout(), AdminNav(), ITEMS, changePassword(), dummy(), login(), loginSchema, logout() (+10 more)
+### Community 11 - "lib/auth.ts"
+Cohesion: 0.43
+Nodes (6): AdminUser, key(), SESSION_COOKIE, setSessionCookie(), signSession(), verifySession()
 
 ### Community 12 - "Order Creation & Cart Quote"
-Cohesion: 0.14
-Nodes (19): getCartQuote(), CheckoutRules, CreatedOrder, createOrderSync(), linesStmt(), newOrderNumber(), OrderError, priceCart() (+11 more)
+Cohesion: 0.10
+Nodes (29): getCartQuote(), CheckoutState, FIELDS, CheckoutRules, CreatedOrder, createOrderSync(), linesStmt(), loadRulesSync() (+21 more)
 
 ### Community 13 - "Node Scripts & Backups"
-Cohesion: 0.13
-Nodes (13): db, dbFile, dbOut, out, stamp, uploads, upOut, download() (+5 more)
+Cohesion: 0.11
+Nodes (15): db, dbFile, dbOut, out, privateDir, privOut, stamp, uploads (+7 more)
 
-### Community 14 - "Initial DB Migration"
-Cohesion: 0.18
-Nodes (20): `admins`, admins_email_unique, `categories`, categories_slug_unique, `order_events`, order_events_order_idx, `order_items`, order_items_order_idx (+12 more)
+### Community 14 - "0003_v2.sql"
+Cohesion: 0.07
+Nodes (51): `admins`, admins_email_unique, `categories`, categories_slug_unique, `order_events`, order_events_order_idx, `order_items`, order_items_order_idx (+43 more)
 
 ### Community 15 - "Dev Dependencies"
 Cohesion: 0.13
@@ -196,15 +217,15 @@ Nodes (20): 07 Product Specs & Tabs screenshot, Navy Announcement Bar (Welcome /
 
 ### Community 17 - "Phase Plan, Migrate & Smoke"
 Cohesion: 0.17
-Nodes (12): P0 Foundation: Schema, Seed, Tokens, drizzle-orm, BASE, Check, metadata, STATUS, db, globalForDb (+4 more)
+Nodes (10): drizzle-orm, BASE, Check, db, globalForDb, sqlite, runMigrations(), categories (+2 more)
 
-### Community 18 - "Admin Settings UI"
-Cohesion: 0.29
-Nodes (18): AdminSettingsPage(), metadata, Action, AnnouncementForm(), CheckoutRulesForm(), Contact, ContactsForm(), HotProductsForm() (+10 more)
+### Community 18 - "client.tsx"
+Cohesion: 0.10
+Nodes (29): GlobalNotFound(), metadata, metadata, StoreLayout(), viewport, TABS, CartHydrator(), ActiveLink() (+21 more)
 
-### Community 19 - "DB Schema Types"
-Cohesion: 0.12
-Nodes (16): Admin, categories, Category, GlanceItem, Order, OrderEvent, OrderItem, Product (+8 more)
+### Community 19 - "schema.ts"
+Cohesion: 0.04
+Nodes (46): Admin, Affiliate, AFFILIATE_STATUSES, affiliateClicks, affiliateCommissions, affiliatePayouts, affiliates, AffiliateStatus (+38 more)
 
 ### Community 20 - "TypeScript Config"
 Cohesion: 0.11
@@ -227,20 +248,20 @@ Cohesion: 0.13
 Nodes (14): LPPEPTIDE Rebuild (CLAUDE.md), v1 Deadline Sun 22 Nov 2026, v1 Scope, v2 Scope, Project Phases 0-4, v2 Backlog, Build Prompts (prompt.md), P3 Content Pages, COA, Calculator (+6 more)
 
 ### Community 25 - "Runtime Dependencies"
-Cohesion: 0.12
-Nodes (17): dependencies, bcryptjs@^3.0.3, drizzle-orm@^0.45.4, jose@^6.2.18, lucide-react@^1.77.0, next@16.4.6, nodemailer@^10.6.1, react@19.3.0 (+9 more)
+Cohesion: 0.11
+Nodes (19): dependencies, bcryptjs@^3.0.3, drizzle-orm@^0.45.4, jose@^6.2.18, lucide-react@^1.77.0, next@16.4.6, nodemailer@^10.6.1, qrcode-generator@^2.0.4 (+11 more)
 
-### Community 26 - "Settings Actions"
-Cohesion: 0.22
-Nodes (13): firstIssue(), put(), saveAnnouncement(), saveCheckout(), saveContacts(), saved(), saveWarehouse(), toCents() (+5 more)
+### Community 26 - "SettingsForms.tsx"
+Cohesion: 0.05
+Nodes (72): instant, PanelLayout(), AdminSettingsPage(), metadata, AdminBreadcrumb(), AdminNav(), GROUPS, isActive() (+64 more)
 
 ### Community 27 - "npm Scripts"
-Cohesion: 0.13
-Nodes (15): scripts, admin:create, assets:fetch, backup, build, check:pricing, db:generate, db:migrate (+7 more)
+Cohesion: 0.12
+Nodes (16): scripts, admin:create, assets:fetch, backup, build, check:pricing, check:v2, db:generate (+8 more)
 
-### Community 28 - "Checkout & Order Lookup Actions"
-Cohesion: 0.28
-Nodes (11): CheckoutState, FIELDS, placeOrder(), lookupOrder(), LookupState, orderPath(), orderToken(), secret() (+3 more)
+### Community 28 - "payment-proof.ts"
+Cohesion: 0.18
+Nodes (15): GET(), TYPES, ProofForm(), ProofState, schema, submitPaymentProof(), orderPath(), orderToken() (+7 more)
 
 ### Community 29 - "Catalog Cards & Product Claims"
 Cohesion: 0.23
@@ -251,24 +272,24 @@ Cohesion: 0.15
 Nodes (10): Cart Server Quote (getCartQuote), placeOrder Checkout Flow, Zustand Persisted Cart, Product Edit Screen, Environment Variables, Rate Limits (login, checkout) + Honeypot, Security Baseline v1, Security Headers (+2 more)
 
 ### Community 31 - "Admin Auth & Routing Design"
-Cohesion: 0.16
-Nodes (12): Folder Layout, jose + bcryptjs Admin Auth, admins Table, Admin Routes (noindex), Admin Auth (lp_admin JWT cookie), P5 Admin Dashboard, SESSION_COOKIE, canonicalPath() (+4 more)
+Cohesion: 0.12
+Nodes (22): Folder Layout, jose + bcryptjs Admin Auth, admins Table, Admin Routes (noindex), Admin Auth (lp_admin JWT cookie), P5 Admin Dashboard, approvedAffiliateId(), holdCutoff() (+14 more)
 
-### Community 32 - "Admin Login & Order Forms"
-Cohesion: 0.29
-Nodes (11): AdminLoginPage(), metadata, LoginForm(), CARRIERS, NoteForm(), ResendEmail(), StatusForm(), Button() (+3 more)
+### Community 32 - "orders/[id]/page.tsx"
+Cohesion: 0.16
+Nodes (35): AdminLoginPage(), BUBBLES, metadata, AdminOrderPage(), metadata, AdminOrdersPage(), metadata, AffiliateDecisionForm() (+27 more)
 
 ### Community 33 - "About Page Content"
 Cohesion: 0.15
 Nodes (12): About LPPEPTIDE page (/about/), Core standards (COA documentation, batch traceability, cold-chain aware fulfillment, research-use positioning), What makes us different (factory-direct, COA-focused, bulk support), Mission: make research product sourcing easier to verify, compare, repeat, Catalog page (/catalog/), Active communities (7000+ Telegram, WhatsApp, Discord), Hero: Research Peptides Supply, Home page (/) (+4 more)
 
-### Community 34 - "Data Model Rules"
-Cohesion: 0.17
-Nodes (10): Warehouses CNFC / USFC / AUSFC, categories Table, Order Totals Rules (shipping, handling, minimum), product_prices Table, products Table, settings Key/Value Table, warehouses Table, Settings Screen (+2 more)
+### Community 34 - "Order Totals Rules (shipping, handling, minimum)"
+Cohesion: 0.33
+Nodes (5): Order Totals Rules (shipping, handling, minimum), settings Key/Value Table, Settings Screen, coaCertificates Setting, Live Cart Rules (5% handling, $199 minimum)
 
-### Community 35 - "Pricing & Shipping Rules"
-Cohesion: 0.23
-Nodes (10): cases, t, ShippingRule, DEFAULT_ITEM_WEIGHT_KG, DEFAULT_SHIPPING_RULES, handlingCents(), orderTotals(), PricedLine (+2 more)
+### Community 35 - "pricing.ts"
+Cohesion: 0.11
+Nodes (26): AU, base, cases, CN, engine, fee(), none, rule() (+18 more)
 
 ### Community 36 - "Catalog Data Discrepancies"
 Cohesion: 0.22
@@ -283,36 +304,36 @@ Cohesion: 0.20
 Nodes (6): Product Route /peptide/[slug].html, Storefront Routes, Single-Hop Redirects, nextConfig, securityHeaders, P2 Catalog, Warehouse, Product Pages
 
 ### Community 39 - "Look-alike Design Rules"
-Cohesion: 0.20
-Nodes (7): Floating Pill Header, Mall Storefront Tokens, Product Card, Products Quick Edit (per-warehouse price/stock), P1 Storefront Shell + Home, Admin Guide (Store Team), LPPEPTIDE Storefront + Admin README
+Cohesion: 0.14
+Nodes (11): ISR Reads + revalidateTag, One App, One SQLite File, One Uploads Folder, PM2 + Caddy on VPS, Floating Pill Header, Mall Storefront Tokens, Product Card, Deploy Steps (migrate before build), VPS Hosting (+3 more)
 
-### Community 40 - "Customer Login & Account"
-Cohesion: 0.31
-Nodes (6): metadata, Page(), metadata, Page(), OrderLookupForm(), OrderLookupPage()
+### Community 40 - "getI18n"
+Cohesion: 0.12
+Nodes (21): Body(), generateMetadata, Page(), generateMetadata, Page(), generateMetadata, Page(), Body() (+13 more)
 
 ### Community 41 - "Product Families"
 Cohesion: 0.36
 Nodes (9): ARA290 (ARA10), BPC 157 10mg (BC10), BPC+TB blends (BB10/BB20), GHK-CU (50mg/100mg), Glow blend TB+BPC+GHK 70mg (BBG70), Klow blend TB+BPC+KPV+GHK 80mg (BBKG80), KPV 10mg (KPV10), Repair & Healing (category) (+1 more)
 
-### Community 42 - "Order Storage & Emails Design"
-Cohesion: 0.22
-Nodes (9): Nodemailer to Client SMTP, order_events Audit Trail, order_items Table (Snapshot), Order Status Machine, orders Table, Order Emails (store, customer, shipped), Orders List + Order Detail, Email Failed Events + Resend (+1 more)
+### Community 42 - "product_prices Table"
+Cohesion: 0.12
+Nodes (16): Warehouses CNFC / USFC / AUSFC, Nodemailer to Client SMTP, categories Table, order_events Audit Trail, order_items Table (Snapshot), Order Status Machine, orders Table, product_prices Table (+8 more)
 
 ### Community 43 - "Content Source & Fixes"
-Cohesion: 0.25
-Nodes (7): _capture Source of Truth, Content Fixes (Coze wording, AOD 9604), Idempotent Seed from _capture, Coze Wording Replacement at Seed, Parity Script (npm run parity), Smoke Script, npm Scripts Reference
+Cohesion: 0.22
+Nodes (8): _capture Source of Truth, Content Fixes (Coze wording, AOD 9604), Idempotent Seed from _capture, Coze Wording Replacement at Seed, Parity Script (npm run parity), Smoke Script, P0 Foundation: Schema, Seed, Tokens, npm Scripts Reference
 
 ### Community 44 - "SQLite & Pure-JS Stack"
 Cohesion: 0.29
 Nodes (5): Drizzle ORM sqlite-proxy, node:sqlite (DatabaseSync), Product Detail (pd) Tokens, Product Page Layout + Buy Box, Decisions Log
 
-### Community 45 - "Deployment Architecture"
-Cohesion: 0.29
-Nodes (7): ISR Reads + revalidateTag, One App, One SQLite File, One Uploads Folder, PM2 + Caddy on VPS, Deploy Steps (migrate before build), VPS Hosting, Cache Components (use cache, cacheTag, updateTag), VPS Deploy Commands
+### Community 45 - "customer.ts"
+Cohesion: 0.11
+Nodes (38): GET(), formLocale(), addressSchema, dummy(), email, password, pullCart(), pushCart() (+30 more)
 
 ### Community 46 - "SEO, Backups & Launch"
-Cohesion: 0.33
-Nodes (6): /es and /pt 302 to English, SEO Checklist, Nightly Backups, Launch Checklist, P6 SEO, Hardening, Deploy, backup.sh script
+Cohesion: 0.29
+Nodes (7): /es and /pt 302 to English, SEO Checklist, Nightly Backups, Launch Checklist, P6 SEO, Hardening, Deploy, VPS Deploy Commands, backup.sh script
 
 ### Community 47 - "Affiliate Program Content"
 Cohesion: 0.33
@@ -330,13 +351,17 @@ Nodes (5): Reconstitution calculator (mg, mL, mcg dose, syringe U-100/U-50/U-30/
 Cohesion: 0.50
 Nodes (5): Deals / limited-time bundles promotion, Research Deals banner (5MG vials, orange gradient), Laboratory / manufacturing quality imagery, Lab bench scene (flasks, molecule model, blank center), Cleanroom vial production scene (gloved hands, vial tray)
 
-### Community 51 - "Upload Handling"
-Cohesion: 0.40
-Nodes (3): Kind, KINDS, MAX_UPLOAD_BYTES
+### Community 51 - "[file]/page.tsx"
+Cohesion: 0.11
+Nodes (34): Body(), generateMetadata(), initials(), instant, load(), longDate(), oneLine(), Product (+26 more)
+
+### Community 52 - "queries/products.ts"
+Cohesion: 0.14
+Nodes (25): SITE, sitemap(), STATIC_PAGES, CatalogPage(), generateMetadata(), load(), generateStaticParams(), generateStaticParams() (+17 more)
 
 ### Community 53 - "Country List"
-Cohesion: 0.40
-Nodes (4): COUNTRIES, intl, NAMES, ORDER
+Cohesion: 0.33
+Nodes (5): COUNTRIES, intl, NAMES, ORDER, WORLD_COUNTRIES
 
 ### Community 54 - "Terms Content"
 Cohesion: 0.50
@@ -358,39 +383,99 @@ Nodes (4): LPPEPTIDE brand identity (navy blue hexagon, gold wordmark), LPPEPTID
 Cohesion: 0.67
 Nodes (3): Open Questions for Client, DNS Cutover (do not break email), Client Blockers B1-B6
 
+### Community 71 - "GrowthForms.tsx"
+Cohesion: 0.12
+Nodes (26): AdminReviewsPage(), metadata, Status, TONE, Action, AffiliateRulesForm(), PayoutForm(), QuestionForm() (+18 more)
+
+### Community 72 - "deploy.yml"
+Cohesion: 0.08
+Nodes (25): env, runs-on, steps, concurrency, cancel-in-progress, group, DATABASE_PATH, PRIVATE_DIR (+17 more)
+
+### Community 73 - "useI18n"
+Cohesion: 0.19
+Nodes (24): AccountOrLogin(), AddressRow, Dashboard(), generateMetadata, OrderRow, Page(), AddressForm(), AddressValue (+16 more)
+
+### Community 74 - "reviews.ts"
+Cohesion: 0.17
+Nodes (21): WriteReview(), applyAffiliate(), applySchema, AccountState, buyerOrder(), notifyStore(), questionSchema, ReviewEligibility (+13 more)
+
+### Community 75 - "(panel)/shipping/page.tsx"
+Cohesion: 0.13
+Nodes (20): AdminShippingPage(), band(), describe(), metadata, MODE, d(), DeleteRule(), RuleForm() (+12 more)
+
+### Community 76 - "[lang]/page.tsx"
+Cohesion: 0.15
+Nodes (16): ASSURANCE_ICONS, generateMetadata, HotProductCard(), HeroScenes(), Scene, Player(), Preview(), Video (+8 more)
+
+### Community 77 - "next"
+Cohesion: 0.15
+Nodes (9): next, react, metadata, SITE, PickPrice, OrderLookupForm(), Carrier, lookupOrder() (+1 more)
+
+### Community 78 - "[slug]/page.tsx"
+Cohesion: 0.26
+Nodes (14): BestSellersPage(), generateMetadata, CategoryPage(), generateMetadata(), instant, introComponents, load(), ShelfHero() (+6 more)
+
+### Community 79 - "google-oauth.ts"
+Cohesion: 0.24
+Nodes (14): GET(), Body(), generateMetadata, Page(), safeNext(), b64url(), finishGoogle(), googleEnabled() (+6 more)
+
+### Community 80 - "v2.1 — Payment methods and customer proof of payment (designed and built 2026-12-01)"
+Cohesion: 0.12
+Nodes (15): 10 — v2 design (schema, routes, decisions), Changes made while building (2026-12-01), Decisions, Decisions, Developer defaults (change here if the client prefers otherwise), Emails, Order states, Routes (+7 more)
+
+### Community 81 - "[number]/page.tsx"
+Cohesion: 0.29
+Nodes (9): metadata, OrderDetails(), OrderPage(), ClearCartAfterOrder(), CopyValue(), countryName(), detailRows(), snapshotOf() (+1 more)
+
+### Community 82 - "affiliate/page.tsx"
+Cohesion: 0.31
+Nodes (9): Affiliate, Body(), generateMetadata, Page(), AffiliateApplyForm(), CopyLink(), AffiliateStats, affiliateStats() (+1 more)
+
+### Community 83 - "translate.ts"
+Cohesion: 0.38
+Nodes (6): en, Messages, es, pt, Leaves, Vars
+
+### Community 84 - "check-v2.ts"
+Cohesion: 0.36
+Nodes (5): check(), dbFile, dir, main(), throws()
+
+### Community 85 - "checkout/page.tsx"
+Cohesion: 0.50
+Nodes (4): CheckoutBody(), CheckoutPage(), generateMetadata, SavedAddress
+
 ## Ambiguous Edges - Review These
-- `Retatrutide tagline '24% Weight Reduction in Clinical Trials'` → `Terms: products and research-use notice`  [AMBIGUOUS]
-  _capture/pages/legal__terms.md · relation: conceptually_related_to
-- `Hero Side Info Cards (Transport / Customs / Quality with gold pill tags)` → `Warehouse Products Error State (Retry warehouse products button, dashed box)`  [AMBIGUOUS]
-  _capture/screens/02-home-supply-model.jpg · relation: conceptually_related_to
 - `Quick links (About, Buy peptides, COA results, Fees, Terms)` → `Category pill tags (Best Sellers, Weight Loss, Metabolic)`  [AMBIGUOUS]
   _capture/screens/06-product-top.jpg · relation: conceptually_related_to
+- `Hero Side Info Cards (Transport / Customs / Quality with gold pill tags)` → `Warehouse Products Error State (Retry warehouse products button, dashed box)`  [AMBIGUOUS]
+  _capture/screens/02-home-supply-model.jpg · relation: conceptually_related_to
 - `Rounded floating site header with warehouse nav (Worldwide/US/AUS), Affiliate, COA, search/account/cart icons` → `LPPEPTIDE Support chat widget (verified badge, language picker, FAQ quick questions, Products/Orders/COA/Fees shortcuts, message input)`  [AMBIGUOUS]
   _capture/screens/12-cart-empty.jpg · relation: conceptually_related_to
+- `Retatrutide tagline '24% Weight Reduction in Clinical Trials'` → `Terms: products and research-use notice`  [AMBIGUOUS]
+  _capture/pages/legal__terms.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **80 isolated node(s):** `Live-Site Crawling Guidance`, `.eml Mail Fallback Without SMTP`, `V2-3 Payments & Fulfilment`, `V2-4 Affiliate Program`, `V2-5 Reviews, Q&A, i18n, Support` (+75 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 324 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **80 isolated node(s):** `Pale blue-grey section background`, `4-column square video card grid with 'videos' captions (placeholders unloaded)`, `Copyright line (2026 LPPEPTIDE)`, `Support links (Contact us, Account, Calculator, FAQ, Delivery tracking)`, `Breadcrumb (Home > LPPEPTIDE > product)` (+75 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 469 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `Admin Layout & Framework Deps` to `Store Layout & COA Pages`, `Admin Orders & Products Pages`, `Content Page Routes`, `Zod Server Actions & Product Forms`, `Calculator Pages`, `Order Status & Admin Order Actions`, `Cart & Checkout Pages`, `Admin Nav & Auth`, `Dev Dependencies`, `Phase Plan, Migrate & Smoke`, `Admin Settings UI`, `Runtime Dependencies`, `Settings Actions`, `Checkout & Order Lookup Actions`, `Admin Auth & Routing Design`, `Admin Login & Order Forms`, `URL & Slug Parity`, `Customer Login & Account`, `Affiliate Page`?**
-  _High betweenness centrality (0.228) - this node is a cross-community bridge._
-- **What connects `Live-Site Crawling Guidance`, `.eml Mail Fallback Without SMTP`, `V2-3 Payments & Fulfilment` to the rest of the system?**
+- **Why does `next` connect `next` to `ShelfResults.tsx`, `lucide-react`, `formatCents`, `ContentPages.tsx`, `Zod Server Actions & Product Forms`, `metadata.ts`, `getSettings`, `Cart & Checkout Pages`, `lib/auth.ts`, `Order Creation & Cart Quote`, `Dev Dependencies`, `Phase Plan, Migrate & Smoke`, `client.tsx`, `Runtime Dependencies`, `SettingsForms.tsx`, `payment-proof.ts`, `Admin Auth & Routing Design`, `orders/[id]/page.tsx`, `URL & Slug Parity`, `getI18n`, `customer.ts`, `[file]/page.tsx`, `queries/products.ts`, `GrowthForms.tsx`, `reviews.ts`, `(panel)/shipping/page.tsx`, `[lang]/page.tsx`, `[slug]/page.tsx`, `google-oauth.ts`, `[number]/page.tsx`, `affiliate/page.tsx`?**
+  _High betweenness centrality (0.135) - this node is a cross-community bridge._
+- **Are the 2 inferred relationships involving `requireAdmin()` (e.g. with `Routes` and `Server rules`) actually correct?**
+  _`requireAdmin()` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `Pale blue-grey section background`, `4-column square video card grid with 'videos' captions (placeholders unloaded)`, `Copyright line (2026 LPPEPTIDE)` to the rest of the system?**
   _80 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Admin Layout & Framework Deps` be split into smaller, more focused modules?**
-  _Cohesion score 0.051274747187010396 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `Admin Layout & Framework Deps` to `Admin Login & Order Forms`, `Store Layout & COA Pages`, `Admin Orders & Products Pages`, `Content Page Routes`, `Zod Server Actions & Product Forms`, `Calculator Pages`, `Cart & Checkout Pages`, `Customer Login & Account`, `Dev Dependencies`, `Phase Plan, Migrate & Smoke`, `Admin Settings UI`, `Runtime Dependencies`, `Checkout & Order Lookup Actions`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
-- **Should `Store Layout & COA Pages` be split into smaller, more focused modules?**
-  _Cohesion score 0.050286058416139714 - nodes in this community are weakly interconnected._
+- **Should `ContentPages.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.11428571428571428 - nodes in this community are weakly interconnected._
+- **Why does `requireAdmin()` connect `Zod Server Actions & Product Forms` to `orders/[id]/page.tsx`, `formatCents`, `getSettings`, `GrowthForms.tsx`, `(panel)/shipping/page.tsx`, `lib/auth.ts`, `v2.1 — Payment methods and customer proof of payment (designed and built 2026-12-01)`, `SettingsForms.tsx`, `payment-proof.ts`, `Order Flow Design Decisions`, `Admin Auth & Routing Design`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
 
-- **What is the exact relationship between `Retatrutide tagline '24% Weight Reduction in Clinical Trials'` and `Terms: products and research-use notice`?**
+- **What is the exact relationship between `Quick links (About, Buy peptides, COA results, Fees, Terms)` and `Category pill tags (Best Sellers, Weight Loss, Metabolic)`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `Hero Side Info Cards (Transport / Customs / Quality with gold pill tags)` and `Warehouse Products Error State (Retry warehouse products button, dashed box)`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._

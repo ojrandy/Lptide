@@ -94,7 +94,7 @@ Admin (all gated by `requireAdmin()`):
   One review per product per customer. Questions: anyone, with honeypot and rate limit. Everything starts PENDING.
 - Every new action: Zod → (requireAdmin | requireCustomer where relevant) → rate limit for public forms.
 
-## v2.1 — Payment methods and customer proof of payment (designed 2026-12-01, not built)
+## v2.1 — Payment methods and customer proof of payment (designed and built 2026-12-01)
 Goal: the customer can pay without talking to anyone. The admin turns payment methods on or off and fills in each
 method's details (for example a Bitcoin address and its network). The customer sends the payment and uploads a
 screenshot or receipt. The admin checks it and marks the order paid. This replaces the "optional proof, uploaded by the
@@ -168,6 +168,22 @@ payment_method_changes   id, methodId, adminId, before json, after json, created
 
 ### Emails
 New: proof received (store inbox), proof rejected (customer), payment reminder ×2 (customer), order cancelled for non-payment (customer), payment details changed (store inbox). The order confirmation now includes the method details and the upload link. Payment confirmed: unchanged.
+
+### Changes made while building (2026-12-01)
+- `payment_submissions` keeps one optional `txRef` (transaction hash for crypto, sender name / transfer reference
+  otherwise) instead of separate txId / amountNote / senderName fields, to keep the upload form minimal. Plus `adminNote`.
+- Methods have no `sort` field: the order in Settings is the display order.
+- `orders.stockTaken` (new): stock is restored on cancel only if it was taken. The migration sets it for every
+  non-cancelled order placed before v2.1 (those took stock at checkout).
+- Orders placed before v2.1 have no `autoCancelAt`, so they are never cancelled automatically.
+- Proof files: `/admin/orders/[id]/proof/?f=<file>`, served only when the file belongs to that order (the old
+  `/proof/` without `?f` still serves the admin-attached proof).
+- The order page is opened by its signed link only (as before); a signed-in customer reaches it from /account/.
+- Back-order approval never takes counted stock below 0.
+- QR codes: `qrcode-generator` (pure JS, no dependencies, MIT), rendered to inline SVG on the server.
+- Upload limits: up to 3 files, 5 MB each, 10 MB in total; Server Actions body limit raised to 11 MB.
+- Admin settings forms submit through onSubmit so fields are not cleared after an error; the form keeps `action` as the
+  no-JS fallback (POST), so the password can never end up in a URL.
 
 ### Developer defaults (change here if the client prefers otherwise)
 Reminders on day 3 and day 12, a daily cron, and "approve anyway" for back-orders. The client set the 14 days. The client still has to enter the real wallet / bank / Zelle details in Settings (B4).

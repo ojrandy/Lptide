@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { sqlite } from "@/db";
 import { getSettings } from "@/lib/queries/settings";
+import { adjustCents, DAY_MS, PAYMENT_TIMING, type PaymentSnapshot } from "./payments";
 import { orderTotals, type Rule, type Totals } from "./pricing";
 import type { CartInput, CheckoutFields } from "./validation";
 
@@ -168,7 +169,7 @@ export function newPaymentRef(): string {
 }
 
 export type LowStock = { sku: string; name: string; warehouseCode: string; stockQty: number; threshold: number };
-export type CreatedOrder = { id: number; number: string; paymentRef: string; quote: Quote; lowStock: LowStock[] };
+export type CreatedOrder = { id: number; number: string; paymentRef: string; quote: Quote; adjustCents: number; totalCents: number };
 
 /** Order context beyond the form (v2): who placed it, how they pay, who referred them. */
 export type OrderContext = {
@@ -176,6 +177,8 @@ export type OrderContext = {
   /** Referral code from the lp_ref cookie; ignored unless the affiliate is approved and is not the buyer. */
   referralCode: string | null;
   paymentMethod: string;
+  /** v2.1: the chosen method as shown to the customer (null when no method is configured). */
+  payment?: PaymentSnapshot | null;
   locale: string;
 };
 
@@ -215,9 +218,12 @@ export function createOrderSync(
     const insertOrder = sqlite.prepare(
       `INSERT INTO orders (number, status, warehouseCode, email, name, phone, country, addressLine1, addressLine2, city,
          region, postalCode, customerNote, subtotalCents, shippingCents, handlingCents, totalCents, ip, createdAt, updatedAt,
-         customerId, paymentMethod, paymentRef, affiliateId, locale)
-       VALUES (?, 'PENDING_PAYMENT', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         customerId, paymentMethod, paymentRef, affiliateId, locale, paymentAdjustCents, paymentDetails, autoCancelAt)
+       VALUES (?, 'PENDING_PAYMENT', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
+    // Method discount or fee on the product subtotal (docs/10 P10), priced here like everything else.
+    const adjust = ctx.payment ? adjustCents(quote.totals.subtotalCents, ctx.payment.adjustPercent) : 0;
+    const totalCents = quote.totals.totalCents + adjust;
     let number = "";
     let paymentRef = "";
     let orderId = 0;
@@ -241,7 +247,7 @@ export function createOrderSync(
           quote.totals.subtotalCents,
           quote.totals.shippingCents,
           quote.totals.handlingCents,
-          quote.totals.totalCents,
+          totalCents,
           ip,
           now,
           now,
@@ -250,6 +256,9 @@ export function createOrderSync(
           paymentRef,
           affiliate?.id ?? null,
           ctx.locale,
+          adjust,
+          ctx.payment ? JSON.stringify(ctx.payment) : null,
+          now + PAYMENT_TIMING.cancelDays * DAY_MS,
         );
         orderId = Number(res.lastInsertRowid);
       } catch (err) {
@@ -265,26 +274,13 @@ export function createOrderSync(
     for (const l of quote.lines)
       insertItem.run(orderId, l.productId, l.sku, l.name, l.specification, l.unitCents, l.listCents, l.qty, l.lineCents);
 
-    // Counted stock (docs/10 V7): decrement, mark out of stock at 0, report a crossing of the low-stock threshold.
-    const lowStock: LowStock[] = [];
-    const threshold = (sqlite.prepare("SELECT lowStockThreshold t FROM warehouses WHERE code = ?").get(quote.warehouse.code) as { t: number }).t;
-    const takeStock = sqlite.prepare(
-      `UPDATE product_prices SET stockQty = stockQty - ?, inStock = CASE WHEN stockQty - ? <= 0 THEN 0 ELSE inStock END
-        WHERE productId = ? AND warehouseCode = ? AND stockQty IS NOT NULL`,
-    );
-    for (const l of quote.lines) {
-      if (l.stockQty == null) continue;
-      takeStock.run(l.qty, l.qty, l.productId, quote.warehouse.code);
-      const left = l.stockQty - l.qty;
-      if (left <= threshold && l.stockQty > threshold)
-        lowStock.push({ sku: l.sku, name: l.name, warehouseCode: quote.warehouse.code, stockQty: left, threshold });
-    }
+    // Counted stock is not reserved here: it is taken when the payment is approved (docs/10 P5).
     sqlite
       .prepare("INSERT INTO order_events (orderId, fromStatus, toStatus, note, createdAt) VALUES (?, NULL, 'PENDING_PAYMENT', ?, ?)")
       .run(orderId, `Order placed by customer${ctx.paymentMethod ? ` (pays by ${ctx.paymentMethod})` : ""}`, now);
 
     sqlite.exec("COMMIT");
-    return { id: orderId, number, paymentRef, quote, lowStock };
+    return { id: orderId, number, paymentRef, quote, adjustCents: adjust, totalCents };
   } catch (err) {
     sqlite.exec("ROLLBACK");
     throw err;
@@ -303,13 +299,64 @@ export function recordEmailFailure(orderId: number, what: string) {
     .run(orderId, row.status, row.status, `Email failed: ${what}`, Date.now());
 }
 
-/** Puts counted stock back when an order is cancelled (sync: call inside the caller's transaction). */
+/** A counted line that has less stock than the order needs (shown to the admin before approving). */
+export type StockShort = { sku: string; name: string; need: number; have: number };
+
+/** Counted lines of an order that the warehouse cannot cover right now (sync). */
+export function stockShortSync(orderId: number): StockShort[] {
+  return sqlite
+    .prepare(
+      `SELECT oi.sku, oi.name, sum(oi.qty) need, pp.stockQty have
+         FROM order_items oi JOIN orders o ON o.id = oi.orderId
+         JOIN product_prices pp ON pp.productId = oi.productId AND pp.warehouseCode = o.warehouseCode
+        WHERE oi.orderId = ? AND pp.stockQty IS NOT NULL
+        GROUP BY oi.productId HAVING pp.stockQty < sum(oi.qty)`,
+    )
+    .all(orderId) as StockShort[];
+}
+
+/**
+ * Takes counted stock for a paid order (docs/10 V7 + P5): decrement (never below 0), mark out of stock at 0,
+ * report a crossing of the low-stock threshold. Idempotent through `orders.stockTaken`. Sync: call inside a transaction.
+ */
+export function takeStockSync(orderId: number): LowStock[] {
+  const o = sqlite.prepare("SELECT warehouseCode, stockTaken FROM orders WHERE id = ?").get(orderId) as
+    | { warehouseCode: string; stockTaken: number }
+    | undefined;
+  if (!o || o.stockTaken) return [];
+  const threshold = (sqlite.prepare("SELECT lowStockThreshold t FROM warehouses WHERE code = ?").get(o.warehouseCode) as { t: number }).t;
+  const lines = sqlite
+    .prepare(
+      `SELECT oi.productId, oi.sku, oi.name, sum(oi.qty) qty, pp.stockQty
+         FROM order_items oi JOIN product_prices pp ON pp.productId = oi.productId AND pp.warehouseCode = ?
+        WHERE oi.orderId = ? AND pp.stockQty IS NOT NULL GROUP BY oi.productId`,
+    )
+    .all(o.warehouseCode, orderId) as { productId: number; sku: string; name: string; qty: number; stockQty: number }[];
+  const take = sqlite.prepare(
+    `UPDATE product_prices SET stockQty = max(stockQty - ?, 0), inStock = CASE WHEN stockQty - ? <= 0 THEN 0 ELSE inStock END
+      WHERE productId = ? AND warehouseCode = ?`,
+  );
+  const lowStock: LowStock[] = [];
+  for (const l of lines) {
+    take.run(l.qty, l.qty, l.productId, o.warehouseCode);
+    const left = Math.max(l.stockQty - l.qty, 0);
+    if (left <= threshold && l.stockQty > threshold)
+      lowStock.push({ sku: l.sku, name: l.name, warehouseCode: o.warehouseCode, stockQty: left, threshold });
+  }
+  sqlite.prepare("UPDATE orders SET stockTaken = 1 WHERE id = ?").run(orderId);
+  return lowStock;
+}
+
+/** Puts counted stock back when an order is cancelled, if it was taken (sync: call inside the caller's transaction). */
 export function restoreStockSync(orderId: number) {
-  const o = sqlite.prepare("SELECT warehouseCode FROM orders WHERE id = ?").get(orderId) as { warehouseCode: string } | undefined;
-  if (!o) return;
+  const o = sqlite.prepare("SELECT warehouseCode, stockTaken FROM orders WHERE id = ?").get(orderId) as
+    | { warehouseCode: string; stockTaken: number }
+    | undefined;
+  if (!o || !o.stockTaken) return;
   const items = sqlite.prepare("SELECT productId, qty FROM order_items WHERE orderId = ?").all(orderId) as { productId: number; qty: number }[];
   const put = sqlite.prepare(
     "UPDATE product_prices SET stockQty = stockQty + ?, inStock = 1 WHERE productId = ? AND warehouseCode = ? AND stockQty IS NOT NULL",
   );
   for (const i of items) put.run(i.qty, i.productId, o.warehouseCode);
+  sqlite.prepare("UPDATE orders SET stockTaken = 0 WHERE id = ?").run(orderId);
 }

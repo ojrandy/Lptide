@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { OrdersTable } from "@/components/admin/OrdersTable";
 import { RevenueChart } from "@/components/admin/OverviewCharts";
 import { Badge, Card, StatusBadge, Table, Td, Th } from "@/components/admin/ui";
@@ -6,6 +7,7 @@ import { sqlite } from "@/db";
 import { overview } from "@/lib/admin/orders";
 import { requireAdmin } from "@/lib/auth";
 import { formatCents } from "@/lib/money";
+import { sweepIfDue } from "@/lib/payment-sweep";
 
 /** "Prior week: $120.00  +40%". The previous value is shown as-is; the % only when there is something to compare. */
 function Compare({ now, prev, label, show = String }: { now: number; prev: number; label: string; show?: (n: number) => string }) {
@@ -27,6 +29,8 @@ const pctOf = (n: number, total: number) => (total ? `${Math.round((n / total) *
 
 export default async function AdminOverviewPage() {
   await requireAdmin();
+  // Fallback for the daily cron: payment reminders and auto-cancel, at most hourly (docs/10 P9).
+  after(sweepIfDue);
   const k = await overview();
   // v2 work queues: counted stock at/below the warehouse threshold, moderation, affiliate applications.
   const lowStock = sqlite
@@ -46,12 +50,12 @@ export default async function AdminOverviewPage() {
     .get() as { reviews: number; questions: number; affiliates: number };
 
   const revenue30 = k.daily.reduce((s, d) => s + d.cents, 0);
-  const paidOrders30 = k.statusMix.filter((s) => s.status !== "PENDING_PAYMENT" && s.status !== "CANCELLED").reduce((s, x) => s + x.n, 0);
+  const paidOrders30 = k.statusMix.filter((s) => s.status !== "PENDING_PAYMENT" && s.status !== "PAYMENT_SUBMITTED" && s.status !== "CANCELLED").reduce((s, x) => s + x.n, 0);
   const orders30 = k.statusMix.reduce((s, x) => s + x.n, 0);
   const toShip = k.statusMix.filter((s) => s.status === "PAID" || s.status === "PROCESSING").reduce((s, x) => s + x.n, 0);
 
   const tasks = [
-    { n: k.awaitingPayment, label: "Payments to confirm", href: "/admin/orders/?status=PENDING_PAYMENT" },
+    { n: k.paymentsToVerify, label: "Payment proofs to check", href: "/admin/orders/?status=PAYMENT_SUBMITTED" },
     { n: queue.reviews, label: "Reviews to moderate", href: "/admin/reviews/" },
     { n: queue.questions, label: "Questions to answer", href: "/admin/reviews/?tab=questions" },
     { n: queue.affiliates, label: "Affiliate applications", href: "/admin/affiliates/?status=PENDING" },
@@ -66,12 +70,13 @@ export default async function AdminOverviewPage() {
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Overview</h1>
           <p className="mt-1 text-sm text-neutral-600">
-            {k.ordersToday} order{k.ordersToday === 1 ? "" : "s"} today, {k.awaitingPayment} awaiting payment.
+            {k.ordersToday} order{k.ordersToday === 1 ? "" : "s"} today, {k.paymentsToVerify} payment proof{k.paymentsToVerify === 1 ? "" : "s"} to check,{" "}
+            {k.awaitingPayment} awaiting payment.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/orders/?status=PENDING_PAYMENT" className={btn}>
-            Confirm payments{k.awaitingPayment > 0 && <span className="ml-1.5 text-neutral-500 tabular-nums">({k.awaitingPayment})</span>}
+          <Link href="/admin/orders/?status=PAYMENT_SUBMITTED" className={btn}>
+            Check payments{k.paymentsToVerify > 0 && <span className="ml-1.5 text-neutral-500 tabular-nums">({k.paymentsToVerify})</span>}
           </Link>
           <Link href="/admin/orders/?status=PROCESSING" className={btn}>
             Orders to ship

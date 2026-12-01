@@ -35,6 +35,8 @@ export type OrderEmailData = {
   /** v2: reference to quote with the payment, and the chosen method's label. */
   paymentRef?: string | null;
   paymentMethod?: string | null;
+  /** v2.1: payment method discount (negative) or fee (positive), already included in totalCents. */
+  paymentAdjustCents?: number;
 };
 
 let transporter: Transporter | null = null;
@@ -91,12 +93,15 @@ function totalsRows(o: OrderEmailData): [string, string][] {
     ["Subtotal", formatCents(o.subtotalCents)],
     [`Shipping (${o.warehouseName})`, formatCents(o.shippingCents)],
     ["Handling fee", formatCents(o.handlingCents)],
+    ...(o.paymentAdjustCents
+      ? [[o.paymentAdjustCents < 0 ? "Payment method discount" : "Payment method fee", formatCents(o.paymentAdjustCents)] as [string, string]]
+      : []),
     ["Total", formatCents(o.totalCents)],
   ];
 }
 
 /** Plain, inline-styled layout that renders in every mail client. */
-function layout(title: string, intro: string, o: OrderEmailData, extraHtml = "") {
+function layout(title: string, intro: string, o: OrderEmailData, extraHtml = "", button = "View order") {
   const td = 'style="padding:6px 8px;border-bottom:1px solid #e4ebf1;font:14px Arial,sans-serif;color:#10232d"';
   const items = o.items
     .map(
@@ -124,12 +129,12 @@ ${items}${totals}</table>
 <p style="margin:16px 0 4px;font:bold 14px Arial,sans-serif">Ship to</p>
 <p style="margin:0;font:14px/1.5 Arial,sans-serif;color:#10232d">${addressLines(o).map(esc).join("<br>")}</p>
 ${extraHtml}
-<p style="margin:20px 0 0"><a href="${esc(o.orderUrl)}" style="background:#071b3b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font:bold 14px Arial,sans-serif">View order</a></p>
+<p style="margin:20px 0 0"><a href="${esc(o.orderUrl)}" style="background:#071b3b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font:bold 14px Arial,sans-serif">${esc(button)}</a></p>
 <p style="margin:20px 0 0;font:12px/1.5 Arial,sans-serif;color:#5f7380">Products are supplied for research use only. Not for human consumption or clinical use.</p>
 </td></tr></table></body></html>`;
 }
 
-function textBody(title: string, intro: string, o: OrderEmailData, extra = "") {
+function textBody(title: string, intro: string, o: OrderEmailData, extra = "", button = "View order") {
   return [
     title,
     "",
@@ -144,7 +149,7 @@ function textBody(title: string, intro: string, o: OrderEmailData, extra = "") {
     ...addressLines(o),
     extra ? `\n${extra}` : "",
     "",
-    `View order: ${o.orderUrl}`,
+    `${button}: ${o.orderUrl}`,
   ].join("\n");
 }
 
@@ -162,25 +167,57 @@ export async function sendNewOrderToStore(o: OrderEmailData, storeInbox: string,
   );
 }
 
-/** Customer: order confirmation with the chosen payment method's instructions and the payment reference. */
-export async function sendOrderConfirmation(o: OrderEmailData, paymentInstructions: string, contactEmail: string) {
-  const title = `Your LPPEPTIDE order ${o.number}`;
-  const intro =
-    "Thank you, we have received your order. It is not treated as paid until the payment is confirmed in the order record.";
+/** HTML block: method, reference and the payment details/instructions (plain text, one per line). */
+function paymentBlock(o: OrderEmailData, payment: string) {
   const ref = o.paymentRef ?? o.number;
   const head = `Payment${o.paymentMethod ? `: ${o.paymentMethod}` : ""}`;
-  const refLine = `Payment reference: ${ref} (include it with your payment)`;
-  const pay =
+  const html =
     `<p style="margin:16px 0 4px;font:bold 14px Arial,sans-serif">${esc(head)}</p>` +
-    `<p style="margin:0 0 6px;font:14px Arial,sans-serif">Payment reference: <strong style="font-family:monospace;font-size:15px">${esc(ref)}</strong> (include it with your payment)</p>` +
-    (paymentInstructions ? `<p style="margin:0;font:14px/1.5 Arial,sans-serif;white-space:pre-line">${esc(paymentInstructions)}</p>` : "");
+    `<p style="margin:0 0 6px;font:14px Arial,sans-serif">Amount: <strong>${formatCents(o.totalCents)}</strong> (USD; for crypto, send the equivalent at the time of payment)</p>` +
+    `<p style="margin:0 0 6px;font:14px Arial,sans-serif">Payment reference: <strong style="font-family:monospace;font-size:15px">${esc(ref)}</strong> (include it with your payment where possible)</p>` +
+    (payment ? `<p style="margin:0;font:14px/1.5 Arial,sans-serif;white-space:pre-line">${esc(payment)}</p>` : "");
+  const text = [head, `Amount: ${formatCents(o.totalCents)} (USD)`, `Payment reference: ${ref}`, payment].filter(Boolean).join("\n");
+  return { html, text };
+}
+
+const UPLOAD = "Upload proof of payment";
+
+/** Customer: order confirmation with the chosen method's details, the reference and the upload link (docs/10 P8). */
+export async function sendOrderConfirmation(o: OrderEmailData, payment: string, contactEmail: string) {
+  const title = `Your LPPEPTIDE order ${o.number}`;
+  const intro =
+    "Thank you, we have received your order. Send the payment below, then upload a screenshot or receipt of it on your order page. The order is treated as paid once we have confirmed the payment.";
+  const p = paymentBlock(o, payment);
+  return send(o.email, title, textBody(title, intro, o, p.text, UPLOAD), layout(title, intro, o, p.html, UPLOAD), contactEmail || undefined);
+}
+
+/** Customer: payment reminder (docs/10 P9). */
+export async function sendPaymentReminder(o: OrderEmailData, payment: string, cancelOn: Date, contactEmail: string) {
+  const title = `Reminder: payment for order ${o.number}`;
+  const day = cancelOn.toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const intro = `We have not received a proof of payment for this order yet. If no payment is confirmed by ${day}, the order is cancelled automatically. Already paid? Upload the screenshot or receipt on your order page.`;
+  const p = paymentBlock(o, payment);
+  return send(o.email, title, textBody(title, intro, o, p.text, UPLOAD), layout(title, intro, o, p.html, UPLOAD), contactEmail || undefined);
+}
+
+/** Customer: the admin could not match the proof to a payment; upload again. */
+export async function sendProofRejected(o: OrderEmailData, reason: string, note: string, contactEmail: string) {
+  const title = `We could not confirm the payment for order ${o.number}`;
+  const intro = `We checked the proof of payment you uploaded and could not confirm it. Reason: <strong>${esc(reason)}</strong>.${note ? ` ${esc(note)}` : ""} Please check the payment and upload a new proof on your order page.`;
   return send(
     o.email,
     title,
-    textBody(title, intro, o, [`${head}`, refLine, paymentInstructions].filter(Boolean).join("\n")),
-    layout(title, intro, o, pay),
+    textBody(title, intro.replace(/<[^>]+>/g, ""), o, "", UPLOAD),
+    layout(title, intro, o, "", UPLOAD),
     contactEmail || undefined,
   );
+}
+
+/** Customer: cancelled automatically after the payment window (docs/10 P9). */
+export async function sendOrderAutoCancelled(o: OrderEmailData, days: number, contactEmail: string) {
+  const title = `Order ${o.number} was cancelled`;
+  const intro = `We did not receive a confirmed payment within ${days} days, so this order has been cancelled. If you have already paid, reply to this email with the proof of payment and we will sort it out.`;
+  return send(o.email, title, textBody(title, intro, o), layout(title, intro, o), contactEmail || undefined);
 }
 
 /** Customer: payment confirmed (admin marked the order PAID). */

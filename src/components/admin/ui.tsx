@@ -79,6 +79,7 @@ export function Card({ title, actions, children, className }: { title?: ReactNod
 
 const BADGES: Record<string, string> = {
   PENDING_PAYMENT: "bg-amber-100 text-amber-900",
+  PAYMENT_SUBMITTED: "bg-orange-200 text-orange-950",
   PAID: "bg-sky-100 text-sky-900",
   PROCESSING: "bg-blue-100 text-blue-900",
   SHIPPED: "bg-teal-100 text-teal-900",
@@ -88,6 +89,7 @@ const BADGES: Record<string, string> = {
 
 export const STATUS_LABEL: Record<string, string> = {
   PENDING_PAYMENT: "Pending payment",
+  PAYMENT_SUBMITTED: "Proof to check",
   PAID: "Paid",
   PROCESSING: "Processing",
   SHIPPED: "Shipped",

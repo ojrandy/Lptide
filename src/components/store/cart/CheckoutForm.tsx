@@ -30,7 +30,7 @@ export type SavedAddress = {
 
 type Props = {
   paymentNote: string;
-  methods: { id: string; label: string }[];
+  methods: { id: string; label: string; adjustPercent: number }[];
   account: { email: string; name: string } | null;
   addresses: SavedAddress[];
 };
@@ -199,6 +199,12 @@ export function CheckoutForm({ paymentNote, methods, account, addresses }: Props
               <label key={m.id} className="lp-check">
                 <input type="radio" name="paymentMethod" value={m.id} defaultChecked={v.paymentMethod ? v.paymentMethod === m.id : i === 0} required />{" "}
                 {m.label}
+                {m.adjustPercent !== 0 && (
+                  <span className="lp-muted">
+                    {" "}
+                    ({t(m.adjustPercent < 0 ? "checkout.methodDiscount" : "checkout.methodFee", { n: Math.abs(m.adjustPercent) })})
+                  </span>
+                )}
               </label>
             ))}
             <p className="lp-muted">{t("checkout.paymentHelp")}</p>

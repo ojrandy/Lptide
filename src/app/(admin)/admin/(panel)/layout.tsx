@@ -13,10 +13,10 @@ export const instant = false;
 /** Signed-in admin shell. requireAdmin() here and again in every page and action (doc 07). */
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  // Sidebar badges: things waiting for the admin.
+  // Sidebar badges: things waiting for the admin (orders = payment proofs to check, docs/10 v2.1).
   const c = sqlite
     .prepare(
-      `SELECT (SELECT count(*) FROM orders WHERE status = 'PENDING_PAYMENT') orders,
+      `SELECT (SELECT count(*) FROM orders WHERE status = 'PAYMENT_SUBMITTED') orders,
               (SELECT count(*) FROM product_reviews WHERE status = 'PENDING') + (SELECT count(*) FROM product_questions WHERE status = 'PENDING') reviews,
               (SELECT count(*) FROM affiliates WHERE status = 'PENDING') affiliates`,
     )

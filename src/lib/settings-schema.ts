@@ -15,12 +15,43 @@ export const contactSchema = z.object({
   whatsapp: z.string().max(300),
 });
 
+/** v2.1 method types (docs/10 P7). Each type shows its own detail fields (see src/lib/payments.ts). */
+export const PAYMENT_TYPES = ["crypto", "bank", "p2p", "other"] as const;
+export type PaymentType = (typeof PAYMENT_TYPES)[number];
+
+const detail = z.string().trim().max(200).default("");
+/** Detail fields of every type; a method only uses the ones of its type. */
+export const paymentFieldsSchema = z.object({
+  coin: detail,
+  network: detail,
+  address: detail,
+  memo: detail,
+  bankName: detail,
+  accountName: detail,
+  accountNumber: detail,
+  routing: detail,
+  swift: detail,
+  iban: detail,
+  service: detail,
+  handle: detail,
+  payeeName: detail,
+});
+export type PaymentFields = z.infer<typeof paymentFieldsSchema>;
+
 export const paymentMethodSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{2,30}$/, "Method id: 2-30 lowercase letters, digits or dashes."),
+  /** Methods saved before v2.1 have no type: they are "other" (free text only). */
+  type: z.enum(PAYMENT_TYPES).default("other"),
   label: z.string().trim().min(2).max(80),
-  /** Markdown shown on the order page and in the confirmation email. */
+  /** Markdown shown on the order page and in the confirmation email, under the details. */
   instructions: z.string().max(5000),
   enabled: z.boolean(),
+  fields: paymentFieldsSchema.default(paymentFieldsSchema.parse({})),
+  /** % of the product subtotal: negative = discount, positive = fee, 0 = none (docs/10 P10). */
+  adjustPercent: z.number().int().min(-50).max(50).default(0),
+  /** Last change (docs/10 P2). */
+  updatedAt: z.number().int().nullable().default(null),
+  updatedBy: z.string().max(200).default(""),
 });
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
 

@@ -3,8 +3,14 @@
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { sqlite } from "@/db";
+import bcrypt from "bcryptjs";
+import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { settingsSchema, type SettingKey } from "@/lib/settings-schema";
+import { sendStoreNotice } from "@/lib/email";
+import { detailRows, FIELD_LABELS, missingFields } from "@/lib/payments";
+import { getSettings } from "@/lib/queries/settings";
+import { clientIp, failures, recordFailure } from "@/lib/rate-limit";
+import { paymentFieldsSchema, settingsSchema, type PaymentFields, type PaymentMethod, type SettingKey } from "@/lib/settings-schema";
 import type { FormState } from "./auth";
 
 // Settings mutations: requireAdmin() → Zod (shared settings schema) → upsert → updateTag("settings").
@@ -18,7 +24,9 @@ function put<K extends SettingKey>(key: K, value: z.infer<(typeof settingsSchema
 const bool = (v: FormDataEntryValue | null) => v === "on" || v === "true";
 const str = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
 const toCents = (v: string) => (/^\d{1,7}(\.\d{1,2})?$/.test(v) ? Math.round(Number(v) * 100) : NaN);
-const firstIssue = (e: z.ZodError) => `${e.issues[0]?.path.join(".") || "value"}: ${e.issues[0]?.message}`;
+/** CRLF / CR line breaks → LF. */
+const lf = (v: string) => v.replace(/\r\n?/g, "\n");
+const firstIssue =(e: z.ZodError) => `${e.issues[0]?.path.join(".") || "value"}: ${e.issues[0]?.message}`;
 
 function saved(message = "Saved."): FormState {
   updateTag("settings");
@@ -100,23 +108,110 @@ export async function saveWarehouse(_prev: FormState, form: FormData): Promise<F
 }
 
 /** Payment methods (docs/10 V5): one row per method; a row with an empty label is dropped. */
+/**
+ * Payment methods (docs/10 v2.1 P2, P7, P10). Rows are posted as pm-{i}-{field}. Saving asks for the admin password
+ * again, logs every changed or removed method in payment_method_changes and emails the store inbox the old → new values,
+ * because a swapped wallet address would quietly divert payments.
+ */
 export async function savePaymentMethods(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
-  const ids = form.getAll("methodId").map(String);
-  const rows = ids
-    .map((id, i) => ({
-      id: id.trim().toLowerCase(),
-      label: String(form.getAll("methodLabel")[i] ?? "").trim(),
-      instructions: String(form.getAll("methodInstructions")[i] ?? "").trim(),
-      enabled: form.getAll("methodEnabled").map(String).includes(id),
-    }))
-    .filter((m) => m.label);
+  const admin = await requireAdmin();
+  const ip = await clientIp();
+  const failKey = `pm-password:${admin.id}:${ip}`;
+  if (failures(failKey, 15 * 60_000) >= 5) return { error: "Too many wrong passwords. Wait 15 minutes and try again." };
+  const hash = (sqlite.prepare("SELECT passwordHash FROM admins WHERE id = ?").get(admin.id) as { passwordHash: string }).passwordHash;
+  if (!(await bcrypt.compare(String(form.get("currentPassword") ?? ""), hash))) {
+    recordFailure(failKey);
+    return { error: "Enter your admin password to save payment details." };
+  }
+
+  const count = Math.min(Number(form.get("pmCount") ?? 0) || 0, 11);
+  const rows = [];
+  for (let i = 0; i < count; i++) {
+    const f = (k: string) => str(form, `pm-${i}-${k}`);
+    if (!f("label")) continue; // cleared label = removed
+    rows.push({
+      id: f("id").toLowerCase(),
+      type: f("type"),
+      label: f("label"),
+      instructions: lf(f("instructions")), // browsers post textarea line breaks as CRLF
+      enabled: bool(form.get(`pm-${i}-enabled`)),
+      adjustPercent: Number(f("adjust") || "0"),
+      fields: Object.fromEntries(Object.keys(paymentFieldsSchema.shape).map((k) => [k, f(`f-${k}`)])),
+    });
+  }
   const p = settingsSchema.shape.paymentMethods.safeParse(rows);
   if (!p.success) return { error: firstIssue(p.error) };
-  if (new Set(p.data.map((m) => m.id)).size !== p.data.length) return { error: "Each method needs its own id." };
-  if (!p.data.some((m) => m.enabled)) return { error: "Keep at least one method enabled, or customers cannot check out." };
-  put("paymentMethods", p.data);
-  return saved("Payment methods saved.");
+  const methods = p.data;
+  if (new Set(methods.map((m) => m.id)).size !== methods.length) return { error: "Each method needs its own id." };
+  for (const m of methods) {
+    const missing = missingFields(m);
+    if (missing.length) return { error: `${m.label}: fill in ${missing.join(", ")}.` };
+    if (m.type === "crypto" && /\s/.test(m.fields.address)) return { error: `${m.label}: the wallet address cannot contain spaces.` };
+  }
+  if (!methods.some((m) => m.enabled)) return { error: "Keep at least one method enabled, or customers cannot check out." };
+
+  // Compare with what is stored now (read directly, not through the settings cache).
+  const storedRow = sqlite.prepare("SELECT value FROM settings WHERE key = 'paymentMethods'").get() as { value: string } | undefined;
+  const stored = settingsSchema.shape.paymentMethods.safeParse(storedRow ? JSON.parse(storedRow.value) : []);
+  const before = new Map((stored.success ? stored.data : []).map((m) => [m.id, m]));
+  const now = Date.now();
+  const comparable = (m: PaymentMethod) => JSON.stringify([m.type, m.label, m.fields, lf(m.instructions).trim(), m.enabled, m.adjustPercent]);
+  const changes: { id: string; before: PaymentMethod | null; after: PaymentMethod | null }[] = [];
+  const next = methods.map((m) => {
+    const old = before.get(m.id);
+    if (old && comparable(old) === comparable(m)) return { ...m, updatedAt: old.updatedAt, updatedBy: old.updatedBy };
+    const saved = { ...m, updatedAt: now, updatedBy: admin.email };
+    changes.push({ id: m.id, before: old ?? null, after: saved });
+    return saved;
+  });
+  for (const [id, old] of before) if (!methods.some((m) => m.id === id)) changes.push({ id, before: old, after: null });
+  if (changes.length === 0) return { ok: "No changes." };
+
+  sqlite.exec("BEGIN IMMEDIATE");
+  try {
+    put("paymentMethods", next);
+    const log = sqlite.prepare("INSERT INTO payment_method_changes (methodId, adminId, adminEmail, before, after, createdAt) VALUES (?, ?, ?, ?, ?, ?)");
+    for (const c of changes) log.run(c.id, admin.id, admin.email, c.before ? JSON.stringify(c.before) : null, c.after ? JSON.stringify(c.after) : null, now);
+    sqlite.exec("COMMIT");
+  } catch (err) {
+    sqlite.exec("ROLLBACK");
+    console.error("[settings] payment methods", err);
+    return { error: "Could not save the payment methods." };
+  }
+
+  const { storeInbox, contact } = await getSettings();
+  const site = process.env.SITE_URL ?? "https://lppeptide.co";
+  const lines = changes.map((c) => describeChange(c.before, c.after));
+  after(() =>
+    sendStoreNotice(
+      storeInbox || contact.email,
+      "Payment details were changed",
+      [
+        `${admin.email} changed the payment methods on ${new Date(now).toUTCString()} from IP ${ip}.`,
+        ...lines,
+        "If you did not make this change, sign in, restore the correct details and change the admin password at once.",
+      ],
+      `${site}/admin/settings/`,
+    ),
+  );
+  return saved(`Payment methods saved. ${changes.length} change${changes.length > 1 ? "s" : ""} logged and emailed to the store inbox.`);
+}
+
+/** One paragraph per changed method: what was added, removed or changed (old → new). */
+function describeChange(before: PaymentMethod | null, after: PaymentMethod | null): string {
+  if (!before && after) return `Added "${after.label}" (${after.type}): ${detailRows(after).map((r) => `${r.label} ${r.value}`).join(", ") || "text only"}.`;
+  if (before && !after) return `Removed "${before.label}".`;
+  const b = before!;
+  const a = after!;
+  const diffs: string[] = [];
+  if (b.label !== a.label) diffs.push(`label "${b.label}" → "${a.label}"`);
+  if (b.type !== a.type) diffs.push(`type ${b.type} → ${a.type}`);
+  if (b.enabled !== a.enabled) diffs.push(a.enabled ? "turned on" : "turned off");
+  if (b.adjustPercent !== a.adjustPercent) diffs.push(`discount/fee ${b.adjustPercent}% → ${a.adjustPercent}%`);
+  for (const k of Object.keys(FIELD_LABELS) as (keyof PaymentFields)[])
+    if (b.fields[k] !== a.fields[k]) diffs.push(`${FIELD_LABELS[k]} "${b.fields[k] || "(empty)"}" → "${a.fields[k] || "(empty)"}"`);
+  if (b.instructions !== a.instructions) diffs.push("instructions text changed");
+  return `"${a.label}": ${diffs.join("; ")}.`;
 }
 
 /** Carriers: one per line, "code | Name | https://…{number}…". */

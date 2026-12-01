@@ -79,6 +79,12 @@ The store moves from `lppeptide.com` to **`lppeptide.co`** (same name, same path
 - Test a restore once before handover.
 - v2: `npm run backup` also archives `PRIVATE_DIR` (payment proofs, customer documents): keep the offsite copy private.
 
+## Payment reminders and auto-cancel (v2.1, docs/10 P9)
+- Set `CRON_SECRET` (random, 32+ characters) in the app's environment. Without it `/api/cron/payments/` answers 404.
+- cPanel → Cron Jobs, once a day:
+  `curl -fsS -X POST -H "x-cron-secret: <CRON_SECRET>" https://lppeptide.co/api/cron/payments/ > /dev/null`
+- Fallback: the same job runs (at most hourly) when an admin opens the overview. The route is idempotent.
+
 ## Launch checklist
 Status 2026-11-21: `[x]` verified, `[~]` verified on the local production build, still to repeat on the server, `[!]` blocked (docs/09 B2/B3).
 - [~] All URLs in `docs/05` return 200 (smoke script): 119/119 locally. On the server: `npm run smoke -- https://lppeptide.co`

@@ -5,19 +5,23 @@ import { notFound } from "next/navigation";
 import Markdown from "react-markdown";
 import { Suspense } from "react";
 import { ClearCartAfterOrder } from "@/components/store/cart/ClearCartAfterOrder";
+import { CopyValue, ProofForm } from "@/components/store/order/PaymentProof";
 import { countryName } from "@/content/countries";
-import { db } from "@/db";
+import { db, sqlite } from "@/db";
+import { NUMBER_LOCALE } from "@/i18n/config";
 import { orderItems, orders, warehouses } from "@/db/schema";
 import { getI18n } from "@/i18n/server";
 import type { MessageKey } from "@/i18n/translate";
 import { formatCents } from "@/lib/money";
 import { verifyOrderToken } from "@/lib/order-token";
+import { detailRows, parseSnapshot, snapshotOf, type PaymentSnapshot } from "@/lib/payments";
+import { qrSvg } from "@/lib/qr";
 import { getSettings } from "@/lib/queries/settings";
-import { trackingUrl } from "@/lib/settings-schema";
+import { paymentFieldsSchema, trackingUrl } from "@/lib/settings-schema";
 import "@/styles/live/cart.css";
 
-// /order/{number}/?t={token} — confirmation and payment instructions. Private: the token is an HMAC of the
-// order number (doc 02), the page is never cached or indexed.
+// /order/{number}/?t={token} — confirmation, payment details and the proof-of-payment upload (docs/10 v2.1).
+// Private: the token is an HMAC of the order number (doc 02), the page is never cached or indexed.
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
 
@@ -41,7 +45,7 @@ export default async function OrderPage(props: PageProps<"/[lang]/order/[number]
 }
 
 async function OrderDetails({ params, searchParams }: PageProps<"/[lang]/order/[number]">) {
-  const [{ number }, sp, { t, href }] = await Promise.all([params, searchParams, getI18n()]);
+  const [{ number }, sp, { t, href, locale }] = await Promise.all([params, searchParams, getI18n()]);
   const token = typeof sp.t === "string" ? sp.t : null;
   const upper = number.toUpperCase();
   if (!/^LP-\d{4}-[A-Z0-9]{4,8}$/.test(upper) || !verifyOrderToken(upper, token)) notFound();
@@ -60,10 +64,25 @@ async function OrderDetails({ params, searchParams }: PageProps<"/[lang]/order/[
   ]);
   const { contact } = settings;
   const status = t(`order.s.${o.status}` as MessageKey);
-  // Instructions of the method chosen at checkout (by label snapshot); v1 orders fall back to the general text.
-  const method = settings.paymentMethods.find((m) => m.label === o.paymentMethod);
-  const instructions = method?.instructions ?? (o.paymentMethod ? "" : settings.paymentInstructions);
+  // What the customer was told to pay with: the snapshot taken at checkout (v2.1); older orders look the method up by
+  // label (v2) or show the general v1 text.
+  const legacy = settings.paymentMethods.find((m) => m.label === o.paymentMethod);
+  const pay: PaymentSnapshot | null =
+    parseSnapshot(o.paymentDetails) ??
+    (legacy
+      ? snapshotOf(legacy)
+      : o.paymentMethod
+        ? null
+        : { type: "other", label: "", fields: paymentFieldsSchema.parse({}), instructions: settings.paymentInstructions, adjustPercent: 0 });
   const reference = o.paymentRef ?? o.number;
+  const awaiting = o.status === "PENDING_PAYMENT" || o.status === "PAYMENT_SUBMITTED";
+  const crypto = pay?.type === "crypto";
+  const last = awaiting
+    ? (sqlite.prepare("SELECT status, reason, adminNote FROM payment_submissions WHERE orderId = ? ORDER BY id DESC LIMIT 1").get(o.id) as
+        | { status: string; reason: string | null; adminNote: string }
+        | undefined)
+    : undefined;
+  const rejected = o.status === "PENDING_PAYMENT" && last?.status === "REJECTED" ? last : undefined;
 
   return (
     <>
@@ -75,10 +94,75 @@ async function OrderDetails({ params, searchParams }: PageProps<"/[lang]/order/[
       <header className="cart-heading">
         <h1>{t("order.title", { number: o.number })}</h1>
         <p>
-          {o.status === "PENDING_PAYMENT" ? t("order.thanks") : t("order.status", { status })}{" "}
+          {o.status === "PENDING_PAYMENT" ? t("order.thanksPay") : t("order.status", { status })}{" "}
           {t("order.confirmationSent", { email: o.email })}
         </p>
       </header>
+      {awaiting && (
+        <section className="lp-pay" aria-label={t("order.howToPay")}>
+          {o.status === "PAYMENT_SUBMITTED" ? (
+            <article className="summary-card lp-pay-done" role="status">
+              <h2>{t("order.submittedTitle")}</h2>
+              <p>{t("order.submittedText")}</p>
+            </article>
+          ) : (
+            <>
+              <article className="summary-card lp-pay-card">
+                <h2>{t("order.payTitle")}</h2>
+                <p className="lp-pay-amount">
+                  <span>{t("order.amount")}</span>
+                  <strong>{formatCents(o.totalCents)}</strong>
+                </p>
+                <p className="lp-muted">{t("order.amountNote")}</p>
+                {pay?.label && <p>{t("order.payWith", { method: pay.label })}</p>}
+                {pay && detailRows(pay).length > 0 && (
+                  <dl className="lp-pay-details">
+                    {detailRows(pay).map((r) => (
+                      <div key={r.key}>
+                        <dt>{t(`order.f.${r.key}` as MessageKey)}</dt>
+                        <dd>{r.copy ? <CopyValue value={r.value} /> : r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {crypto && pay.fields.network && <p className="lp-pay-warn">{t("order.networkWarning", { network: pay.fields.network })}</p>}
+                {crypto && pay.fields.address && (
+                  <>
+                    <div className="lp-pay-qr" role="img" aria-label={t("order.qr")} dangerouslySetInnerHTML={{ __html: qrSvg(pay.fields.address) }} />
+                    <p className="lp-pay-warn">{t("order.addressWarning")}</p>
+                  </>
+                )}
+                <p className="lp-payment-ref">
+                  <span>{t("order.paymentRef")}</span>
+                  <strong>{reference}</strong>
+                </p>
+                <p>{t("order.includeRef")}</p>
+                {pay?.instructions && <Markdown>{pay.instructions}</Markdown>}
+                {o.autoCancelAt && (
+                  <p className="lp-muted">
+                    {t("order.autoCancel", {
+                      date: o.autoCancelAt.toLocaleDateString(NUMBER_LOCALE[locale], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+                    })}
+                  </p>
+                )}
+              </article>
+              <article className="summary-card lp-pay-card">
+                <h2>{t("order.proofTitle")}</h2>
+                {rejected && (
+                  <div className="cart-unavailable-summary" role="alert">
+                    <strong>{t("order.rejectedTitle")}</strong>
+                    <p>
+                      {t("order.rejectedText", { reason: t(`order.reason.${rejected.reason ?? "other"}` as MessageKey) })}{" "}
+                      {rejected.adminNote} {t("order.rejectedAgain")}
+                    </p>
+                  </div>
+                )}
+                <ProofForm number={o.number} token={token ?? ""} crypto={crypto} />
+              </article>
+            </>
+          )}
+        </section>
+      )}
       <section className="cart-layout" aria-label={t("order.title", { number: o.number })}>
         <div className="cart-items">
           <p className="cart-warehouse-notice">
@@ -146,24 +230,18 @@ async function OrderDetails({ params, searchParams }: PageProps<"/[lang]/order/[
                 <dt>{t("cart.handlingShort")}</dt>
                 <dd>{formatCents(o.handlingCents)}</dd>
               </div>
+              {o.paymentAdjustCents !== 0 && (
+                <div>
+                  <dt>{t(o.paymentAdjustCents < 0 ? "order.adjustDiscount" : "order.adjustFee")}</dt>
+                  <dd>{formatCents(o.paymentAdjustCents)}</dd>
+                </div>
+              )}
             </dl>
             <div className="summary-total">
               <strong>{t("cart.total")}</strong>
               <span>{formatCents(o.totalCents)}</span>
             </div>
           </section>
-          {o.status === "PENDING_PAYMENT" && (
-            <section className="summary-card lp-payment">
-              <h2>{t("order.howToPay")}</h2>
-              {o.paymentMethod && <p>{t("order.payWith", { method: o.paymentMethod })}</p>}
-              <p className="lp-payment-ref">
-                <span>{t("order.paymentRef")}</span>
-                <strong>{reference}</strong>
-              </p>
-              <p>{t("order.includeRef")}</p>
-              {instructions && <Markdown>{instructions}</Markdown>}
-            </section>
-          )}
           <section className="summary-card lp-payment">
             <h2>{t("order.questions")}</h2>
             <p>{t("order.includeNumber")}</p>

@@ -14,7 +14,7 @@ import { SESSION_COOKIE, verifySession } from "@/lib/auth";
 // Paths whose last segment has a dot (files, sitemap.xml, robots.txt, but not .html) never get a slash.
 //
 // Locales: storefront pages live under app/(store)/[lang]. /x is rewritten to /en/x internally; /es/x and /pt/x are
-// served as they are. Admin, auth callbacks, uploads and files are not localised.
+// served as they are. Admin, API routes (cron), auth callbacks, uploads and files are not localised.
 //
 // Host: www.{SITE_URL host} (or the bare host when SITE_URL uses www) → 301 to SITE_URL, before anything else.
 //
@@ -34,7 +34,7 @@ const exists = {
 };
 
 type RedirectStatus = 301 | 308;
-const UNLOCALISED = /^\/(admin|auth|uploads)(\/|$)/;
+const UNLOCALISED = /^\/(admin|api|auth|uploads)(\/|$)/;
 
 /** True for static files (last segment has a dot), except .html product pages. */
 const isFile = (path: string) => {

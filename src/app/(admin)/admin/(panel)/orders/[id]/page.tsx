@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { dateTime } from "@/components/admin/format";
-import { CopyButton, NoteForm, ResendEmail, StatusForm } from "@/components/admin/OrderForms";
+import { ApprovePaymentForm, CopyButton, NoteForm, RejectPaymentForm, ResendEmail, StatusForm } from "@/components/admin/OrderForms";
 import { Card, PageHeader, StatusBadge, STATUS_LABEL, Table, Td, Th } from "@/components/admin/ui";
 import { countryName } from "@/content/countries";
 import { getOrderDetail, TRANSITIONS } from "@/lib/admin/orders";
@@ -12,6 +12,8 @@ import { trackingUrl } from "@/lib/settings-schema";
 import { sqlite } from "@/db";
 import { formatCents } from "@/lib/money";
 import { orderPath } from "@/lib/order-token";
+import { stockShortSync } from "@/lib/orders";
+import { detailRows, explorerUrl, parseSnapshot, REJECT_REASONS, type RejectReason } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -34,6 +36,10 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
     .filter(Boolean)
     .join("\n");
   const emailFailed = o.events.some((e) => e.note.startsWith("Email failed"));
+  const pay = parseSnapshot(o.paymentDetails);
+  const pending = o.status === "PAYMENT_SUBMITTED" ? o.submissions.find((x) => x.status === "PENDING") : undefined;
+  const stockShort = pending ? stockShortSync(o.id).map((x) => `${x.sku} needs ${x.need}, ${x.have} left`) : [];
+  const proofUrl = (f: string) => `/admin/orders/${o.id}/proof/?f=${f}`;
 
   return (
     <>
@@ -82,6 +88,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                     ["Subtotal", o.subtotalCents],
                     ["Shipping", o.shippingCents],
                     ["Handling fee", o.handlingCents],
+                    ...(o.paymentAdjustCents ? [[o.paymentAdjustCents < 0 ? "Payment method discount" : "Payment method fee", o.paymentAdjustCents] as const] : []),
                     ["Total", o.totalCents],
                   ] as const
                 ).map(([k, v]) => (
@@ -128,20 +135,42 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               <dt className="text-slate-500">Method</dt>
               <dd>{o.paymentMethod || "—"}</dd>
-              <dt className="text-slate-500">Reference</dt>
-              <dd className="font-mono">{o.paymentRef ?? o.number}</dd>
-              <dt className="text-slate-500">Paid</dt>
-              <dd>{o.paidAt ? dateTime(o.paidAt) : "not yet"}</dd>
-              <dt className="text-slate-500">Proof</dt>
-              <dd>
-                {o.paymentProof ? (
-                  <a href={`/admin/orders/${o.id}/proof/`} target="_blank" className="text-navy underline">
-                    View proof
-                  </a>
-                ) : (
-                  "—"
+              <dt className="text-slate-500">Amount</dt>
+              <dd className="font-semibold">
+                {formatCents(o.totalCents)}
+                {o.paymentAdjustCents !== 0 && (
+                  <span className="ml-1 text-xs font-normal text-slate-500">
+                    (incl. {o.paymentAdjustCents < 0 ? "discount" : "fee"} {formatCents(o.paymentAdjustCents)})
+                  </span>
                 )}
               </dd>
+              <dt className="text-slate-500">Reference</dt>
+              <dd className="font-mono">{o.paymentRef ?? o.number}</dd>
+              {pay &&
+                detailRows(pay).map((r) => (
+                  <div key={r.key} className="contents">
+                    <dt className="text-slate-500">{r.label}</dt>
+                    <dd className={r.copy ? "font-mono text-xs break-all" : ""}>{r.value}</dd>
+                  </div>
+                ))}
+              <dt className="text-slate-500">Paid</dt>
+              <dd>{o.paidAt ? dateTime(o.paidAt) : "not yet"}</dd>
+              {o.autoCancelAt && o.status === "PENDING_PAYMENT" && (
+                <>
+                  <dt className="text-slate-500">Auto-cancel</dt>
+                  <dd>{dateTime(o.autoCancelAt)}</dd>
+                </>
+              )}
+              {o.paymentProof && (
+                <>
+                  <dt className="text-slate-500">Proof</dt>
+                  <dd>
+                    <a href={`/admin/orders/${o.id}/proof/`} target="_blank" className="text-navy underline">
+                      View proof (attached by admin)
+                    </a>
+                  </dd>
+                </>
+              )}
               {affiliate && (
                 <>
                   <dt className="text-slate-500">Referred by</dt>
@@ -154,6 +183,64 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                 </>
               )}
             </dl>
+
+            {o.submissions.length > 0 && (
+              <div className="mt-4 grid gap-3 border-t border-slate-200 pt-3">
+                <h3 className="text-sm font-semibold text-slate-900">Proofs from the customer</h3>
+                {o.submissions.map((sub) => {
+                  const explorer = pay?.type === "crypto" && sub.txRef ? explorerUrl(pay.fields.network, sub.txRef) : null;
+                  return (
+                    <div key={sub.id} className="grid gap-2 rounded border border-slate-200 p-2">
+                      <p className="text-xs text-slate-600">
+                        {dateTime(sub.createdAt)} ·{" "}
+                        <span className={sub.status === "PENDING" ? "font-medium text-orange-700" : sub.status === "APPROVED" ? "text-green-700" : "text-red-700"}>
+                          {sub.status === "PENDING" ? "to check" : sub.status.toLowerCase()}
+                        </span>
+                        {sub.reason && ` · ${REJECT_REASONS[sub.reason as RejectReason] ?? sub.reason}`}
+                        {sub.adminNote && ` · ${sub.adminNote}`}
+                      </p>
+                      {sub.txRef && (
+                        <p className="text-xs break-all">
+                          {pay?.type === "crypto" ? "Transaction" : "Reference"}: <span className="font-mono">{sub.txRef}</span>
+                          {explorer && (
+                            <>
+                              {" "}
+                              <a href={explorer} target="_blank" rel="noopener noreferrer" className="text-navy underline">
+                                open in explorer ↗
+                              </a>
+                            </>
+                          )}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        {sub.files.map((f) =>
+                          f.endsWith(".pdf") ? (
+                            <a key={f} href={proofUrl(f)} target="_blank" className="rounded border border-slate-200 px-2 py-1 text-xs text-navy underline">
+                              PDF receipt
+                            </a>
+                          ) : (
+                            <a key={f} href={proofUrl(f)} target="_blank" title="Open full size">
+                              {/* eslint-disable-next-line @next/next/no-img-element -- private admin-only file, not optimisable */}
+                              <img src={proofUrl(f)} alt="Proof of payment" className="h-28 w-auto rounded border border-slate-200 object-contain" />
+                            </a>
+                          ),
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {pending && (
+              <div className="mt-4 grid gap-4 border-t border-slate-200 pt-3">
+                <p className="rounded bg-amber-50 p-2 text-xs text-amber-900">
+                  A screenshot is not proof by itself. Check that {formatCents(o.totalCents)} arrived in the wallet or account before approving.
+                </p>
+                <ApprovePaymentForm orderId={o.id} submissionId={pending.id} stockShort={stockShort} />
+                <RejectPaymentForm orderId={o.id} submissionId={pending.id} reasons={REJECT_REASONS} />
+              </div>
+            )}
           </Card>
           <Card title="Customer" actions={<CopyButton text={address} />}>
             <p className="font-medium">{o.name}</p>

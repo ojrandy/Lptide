@@ -67,7 +67,7 @@ async function CheckoutBody() {
       </header>
       <CheckoutForm
         paymentNote={settings.checkout.paymentNote}
-        methods={settings.paymentMethods.filter((m) => m.enabled).map((m) => ({ id: m.id, label: m.label }))}
+        methods={settings.paymentMethods.filter((m) => m.enabled).map((m) => ({ id: m.id, label: m.label, adjustPercent: m.adjustPercent }))}
         account={customer ? { email: customer.email, name: customer.name } : null}
         addresses={addresses.map((a) => ({ ...a, isDefault: !!a.isDefault }))}
       />

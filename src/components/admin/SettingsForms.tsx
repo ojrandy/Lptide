@@ -1,19 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { changePassword, type FormState } from "@/lib/actions/auth";
 import { saveAnnouncement, saveCarriers, saveCheckout, saveContacts, saveHotProducts, savePaymentMethods, saveWarehouse } from "@/lib/actions/admin-settings";
-import type { Carrier, PaymentMethod } from "@/lib/settings-schema";
-import { Button, Field, FormMessage, Input, Textarea } from "./ui";
+import { COPY_FIELDS, FIELD_LABELS, NETWORKS, REQUIRED_FIELDS, TYPE_FIELDS, TYPE_LABELS } from "@/lib/payments";
+import { PAYMENT_TYPES, type Carrier, type PaymentFields, type PaymentMethod, type PaymentType } from "@/lib/settings-schema";
+import { Button, Field, FormMessage, Input, Select, Textarea } from "./ui";
 
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
 
 /** A settings card form: fields + save button + result message. */
 function SettingsForm({ action, children, submit = "Save" }: { action: Action; children: ReactNode; submit?: string }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, {});
+  // With JavaScript, onSubmit sends the data itself so React does not reset the fields: after an error (wrong password,
+  // missing wallet address…) the admin keeps what they typed. `action` stays as the no-JS fallback (a POST to the
+  // Server Action), so a form submitted before hydration never falls back to a GET with the password in the URL.
   return (
-    <form action={formAction} className="grid gap-3">
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+      className="grid gap-3"
+    >
       {children}
       <FormMessage state={state} />
       <div>
@@ -41,37 +53,122 @@ export function AnnouncementForm({ value }: { value: { enabled: boolean; title: 
   );
 }
 
+const EMPTY_FIELDS = Object.fromEntries(Object.keys(FIELD_LABELS).map((k) => [k, ""])) as PaymentFields;
+
+/** Payment methods (docs/10 v2.1): one card per method, fields by type, password to save. */
 export function PaymentMethodsForm({ methods }: { methods: PaymentMethod[] }) {
-  // Existing methods + one empty row to add a method.
-  const rows = [...methods, { id: `method-${methods.length + 1}`, label: "", instructions: "", enabled: true }];
+  // Existing methods + one empty card to add a method.
+  const blank: PaymentMethod = {
+    id: `method-${methods.length + 1}`,
+    type: "crypto",
+    label: "",
+    instructions: "",
+    enabled: true,
+    fields: EMPTY_FIELDS,
+    adjustPercent: 0,
+    updatedAt: null,
+    updatedBy: "",
+  };
+  const rows = methods.length < 10 ? [...methods, blank] : methods;
   return (
     <SettingsForm action={savePaymentMethods} submit="Save payment methods">
       <p className="text-xs text-slate-500">
-        The customer picks one at checkout. The instructions (Markdown) show on the order page and in the confirmation email, with the
-        order&apos;s payment reference. Clear a label to remove a method.
+        Customers see the enabled methods at checkout. After ordering they get the details below, the amount and the order&apos;s payment
+        reference, and upload a proof of payment. Clear a label to remove a method. One coin on two networks = two methods (e.g. USDT
+        TRC-20 and USDT ERC-20).
       </p>
+      <input type="hidden" name="pmCount" value={rows.length} />
       {rows.map((m, i) => (
-        <fieldset key={i} className="grid gap-2 rounded-md border border-slate-200 p-3">
-          <legend className="px-1 text-xs font-medium text-slate-600">{m.label || "New method"}</legend>
-          <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
-            <Field label="Id">
-              <Input name="methodId" defaultValue={m.id} maxLength={30} className="font-mono" />
-            </Field>
-            <Field label="Label shown to customers">
-              <Input name="methodLabel" defaultValue={m.label} maxLength={80} placeholder="e.g. Bank transfer (USD)" />
-            </Field>
-          </div>
-          <Field label="Instructions (Markdown)">
-            <Textarea name="methodInstructions" defaultValue={m.instructions} maxLength={5000} className="min-h-24 font-mono text-xs" />
-          </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="methodEnabled" value={m.id} defaultChecked={m.enabled} /> Enabled
-          </label>
-        </fieldset>
+        <PaymentMethodCard key={`${m.id}-${i}`} m={m} i={i} isNew={i === methods.length} />
       ))}
+      <Field label="Your admin password" hint="Required to save. Every change is logged and emailed to the store inbox.">
+        <Input name="currentPassword" type="password" autoComplete="current-password" required className="max-w-xs" />
+      </Field>
     </SettingsForm>
   );
 }
+
+function PaymentMethodCard({ m, i, isNew }: { m: PaymentMethod; i: number; isNew: boolean }) {
+  const [type, setType] = useState<PaymentType>(m.type);
+  const n = (k: string) => `pm-${i}-${k}`;
+  return (
+    <fieldset className="grid gap-2 rounded-md border border-slate-200 p-3">
+      <legend className="px-1 text-xs font-medium text-slate-600">
+        {isNew ? "Add a method" : m.label}
+        {m.updatedAt && (
+          <span className="ml-2 font-normal text-slate-400">
+            last changed {new Date(m.updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+            {m.updatedBy && ` by ${m.updatedBy}`}
+          </span>
+        )}
+      </legend>
+      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr]">
+        <Field label="Type">
+          <Select name={n("type")} value={type} onChange={(e) => setType(e.target.value as PaymentType)}>
+            {PAYMENT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {TYPE_LABELS[t]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Id">
+          <Input name={n("id")} defaultValue={m.id} maxLength={30} className="font-mono" />
+        </Field>
+        <Field label="Name shown to customers">
+          <Input name={n("label")} defaultValue={m.label} maxLength={80} placeholder={PLACEHOLDER[type]} />
+        </Field>
+      </div>
+      {TYPE_FIELDS[type].length > 0 && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {TYPE_FIELDS[type].map((k) => (
+            <Field key={k} label={`${FIELD_LABELS[k]}${REQUIRED_FIELDS[type].includes(k) ? "" : " (optional)"}`}>
+              {k === "network" ? (
+                <Select name={n(`f-${k}`)} defaultValue={m.fields.network || ""}>
+                  <option value="">Choose…</option>
+                  {NETWORKS.map((x) => (
+                    <option key={x.name}>{x.name}</option>
+                  ))}
+                </Select>
+              ) : (
+                <Input
+                  name={n(`f-${k}`)}
+                  defaultValue={m.fields[k]}
+                  maxLength={200}
+                  className={COPY_FIELDS.has(k) ? "font-mono text-xs" : ""}
+                  placeholder={FIELD_PLACEHOLDER[k]}
+                />
+              )}
+            </Field>
+          ))}
+        </div>
+      )}
+      <Field label={type === "other" ? "Instructions (Markdown)" : "Extra instructions (Markdown, optional)"}>
+        <Textarea name={n("instructions")} defaultValue={m.instructions} maxLength={5000} className="min-h-20 font-mono text-xs" />
+      </Field>
+      <div className="flex flex-wrap items-end gap-4">
+        <Field label="Discount (−) or fee (+), % of products" hint="0 = none. Applied at checkout.">
+          <Input name={n("adjust")} type="number" min={-50} max={50} step={1} defaultValue={m.adjustPercent} className="w-28" />
+        </Field>
+        <label className="flex items-center gap-2 pb-2 text-sm">
+          <input type="checkbox" name={n("enabled")} defaultChecked={m.enabled} /> Enabled
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+const PLACEHOLDER: Record<PaymentType, string> = {
+  crypto: "e.g. USDT (TRC-20)",
+  bank: "e.g. Bank transfer (USD)",
+  p2p: "e.g. Zelle",
+  other: "e.g. Pay on invoice",
+};
+const FIELD_PLACEHOLDER: Partial<Record<keyof PaymentFields, string>> = {
+  coin: "BTC, ETH, USDC, USDT…",
+  service: "Zelle, Cash App, Venmo…",
+  handle: "email, phone or $cashtag",
+};
 
 export function CarriersForm({ carriers }: { carriers: Carrier[] }) {
   return (

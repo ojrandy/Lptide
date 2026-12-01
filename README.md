@@ -53,8 +53,13 @@ Keep `data/`, `uploads/` and `backups/` outside the release directory (`DATABASE
 
 Sign in at **/admin**. Sessions last 8 hours.
 
-**Orders.** New orders arrive as *Pending payment*, and the store inbox gets an email for each one.
-1. When the payment arrives, open the order and choose **Mark as Paid**. Add the payment reference as a note.
+**Orders.** New orders arrive as *Pending payment*, and the store inbox gets an email for each one. After paying, the
+customer uploads a screenshot or receipt on their order page; the order becomes *Proof to check* (sidebar count) and the
+store inbox gets an email.
+1. Open the order. Under **Payment**, check that the amount really arrived in the wallet or bank account (a screenshot
+   alone proves nothing), then **Approve payment**. The order becomes *Paid*, counted stock goes down and the customer
+   is emailed. If the money did not arrive, or is short, choose a reason and **Reject proof**: the customer is emailed and
+   can upload again. A payment confirmed some other way can still be marked paid with **Mark as Paid**.
 2. **Processing** while it is being packed.
 3. **Shipped**: choose the carrier and enter the tracking number. The customer gets an email with the tracking number.
 4. **Delivered** when it arrives. **Cancel** is possible until the order ships.
@@ -68,14 +73,16 @@ and press **Save**: the store updates at once. Untick *Sold here* to stop sellin
 WebP, up to 5 MB; the newest becomes the main image) or add a certificate (PDF, JPG or PNG), which then appears in the
 COA library. The page address (slug) can't be changed, so old links keep working.
 
-**Settings.** Announcement bar, payment instructions (shown to customers after they order), handling fee and order
+**Settings.** Announcement bar, payment methods (see below), handling fee and order
 minimum, each warehouse's shipping fees and countries, contact details and the store inbox, the order of the
 "hot products" on the home page, and your password.
 
 **v2 additions.**
 - **Shipping**: one or more rules per warehouse. The first active rule (lowest order number) matching the country, weight and number of items sets the fee. Use **Preview a cart** to check before saving changes.
-- **Paid orders**: attach the payment screenshot or PDF when you mark an order paid (only admins can open it). Customers quote the order's payment reference with their payment.
-- **Stock**: leave the quantity empty to manage stock with the In stock tick as before; enter a number to have orders count it down. You get an email when it reaches the warehouse's alert level.
+- **Payment methods** (Settings): add a method per way of paying: crypto (coin, network, wallet address), bank transfer, Zelle / Cash App / Venmo, or text only. One coin on two networks = two methods. Tick *Enabled* to offer it at checkout, and optionally give a discount (−) or fee (+) in %. Saving asks for your password, and every change is emailed to the store inbox: if you get that email and did not make the change, restore the details and change your password at once.
+- **Unpaid orders** get a reminder email on day 3 and day 12 and are cancelled automatically after 14 days. Orders waiting for a proof check are never cancelled automatically.
+- **Proofs**: customers' screenshots and receipts are private (only admins can open them).
+- **Stock**: leave the quantity empty to manage stock with the In stock tick as before; enter a number to have paid orders count it down (stock is taken when you approve the payment, not when the order is placed). You get an email when it reaches the warehouse's alert level.
 - **Customers** can create accounts; their orders and addresses appear in /account/. **Reviews & Q&A** wait in the admin until you publish them.
 - **Affiliates**: approve applications, then record each payout after sending the money.
 - **Languages**: the store is also at /es/ and /pt/. Product names and descriptions can be translated on the product page (optional).

@@ -28,6 +28,7 @@ export type ShippingRule = {
 
 export const ORDER_STATUSES = [
   "PENDING_PAYMENT",
+  "PAYMENT_SUBMITTED", // v2.1: the customer uploaded a proof, waiting for the admin (docs/10 P1)
   "PAID",
   "PROCESSING",
   "SHIPPED",
@@ -157,6 +158,12 @@ export const orders = sqliteTable(
     paymentProof: text("paymentProof"), // file name in PRIVATE_DIR/payment-proofs
     affiliateId: integer("affiliateId").references(() => affiliates.id, { onDelete: "set null" }),
     locale: text("locale").notNull().default("en"),
+    // v2.1 (docs/10 P5, P9, P10)
+    paymentAdjustCents: integer("paymentAdjustCents").notNull().default(0), // method discount (−) or fee (+)
+    paymentDetails: text("paymentDetails"), // JSON snapshot of the method at checkout (PaymentSnapshot)
+    autoCancelAt: integer("autoCancelAt", { mode: "timestamp_ms" }), // null = never (orders before v2.1)
+    remindersSent: integer("remindersSent").notNull().default(0),
+    stockTaken: integer("stockTaken", { mode: "boolean" }).notNull().default(false), // counted stock decremented
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -445,3 +452,41 @@ export type ShippingRuleRow = typeof shippingRules.$inferSelect;
 export type Affiliate = typeof affiliates.$inferSelect;
 export type ProductReview = typeof productReviews.$inferSelect;
 export type ProductQuestion = typeof productQuestions.$inferSelect;
+
+// --- v2.1 payments (docs/10 "v2.1") ---------------------------------------------------------------
+
+export const PAYMENT_SUBMISSION_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
+
+/** Proofs of payment uploaded by the customer. Files are names in PRIVATE_DIR/payment-proofs. */
+export const paymentSubmissions = sqliteTable(
+  "payment_submissions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    orderId: integer("orderId")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    files: text("files", { mode: "json" }).$type<string[]>().notNull(),
+    txRef: text("txRef").notNull().default(""), // transaction id, or sender name / transfer reference
+    ip: text("ip").notNull().default(""),
+    status: text("status", { enum: PAYMENT_SUBMISSION_STATUSES }).notNull().default("PENDING"),
+    reason: text("reason"), // rejection reason code (src/lib/payments.ts)
+    adminNote: text("adminNote").notNull().default(""),
+    adminId: integer("adminId").references(() => admins.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    decidedAt: integer("decidedAt", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("payment_submissions_order_idx").on(t.orderId)],
+);
+
+/** Every change to a payment method's details (docs/10 P2). */
+export const paymentMethodChanges = sqliteTable("payment_method_changes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  methodId: text("methodId").notNull(),
+  adminId: integer("adminId").references(() => admins.id, { onDelete: "set null" }),
+  adminEmail: text("adminEmail").notNull().default(""),
+  before: text("before", { mode: "json" }).$type<unknown>(),
+  after: text("after", { mode: "json" }).$type<unknown>(),
+  createdAt: createdAt(),
+});
+
+export type PaymentSubmission = typeof paymentSubmissions.$inferSelect;

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, inArray, like, or, sql, type SQL } from "drizzle-orm";
 import { db, sqlite } from "@/db";
-import { ORDER_STATUSES, orderEvents, orderItems, orders, warehouses, type OrderStatus } from "@/db/schema";
+import { ORDER_STATUSES, orderEvents, orderItems, orders, paymentSubmissions, warehouses, type OrderStatus } from "@/db/schema";
 import type { OrderEmailData } from "@/lib/email";
 import { orderPath } from "@/lib/order-token";
 import { getSettings } from "@/lib/queries/settings";
@@ -8,9 +8,13 @@ import { trackingUrl } from "@/lib/settings-schema";
 
 // Admin order reads (never cached: always current). Callers must have run requireAdmin().
 
-/** Allowed transitions (doc 04 state machine). */
+/**
+ * Allowed transitions of the generic status form (doc 04 state machine). PAYMENT_SUBMITTED → PAID / PENDING_PAYMENT
+ * goes through Approve / Reject instead (docs/10 v2.1). PENDING_PAYMENT → PAID stays for payments confirmed another way.
+ */
 export const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   PENDING_PAYMENT: ["PAID", "CANCELLED"],
+  PAYMENT_SUBMITTED: ["CANCELLED"],
   PAID: ["PROCESSING", "CANCELLED"],
   PROCESSING: ["SHIPPED", "CANCELLED"],
   SHIPPED: ["DELIVERED"],
@@ -63,9 +67,10 @@ export async function overview() {
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
   const paidLike: OrderStatus[] = ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"];
 
-  const [[today], [awaiting], [revenue], [shipped], latest] = await Promise.all([
+  const [[today], [awaiting], [submitted], [revenue], [shipped], latest] = await Promise.all([
     db.select({ n: count() }).from(orders).where(gte(orders.createdAt, startOfDay)),
     db.select({ n: count() }).from(orders).where(eq(orders.status, "PENDING_PAYMENT")),
+    db.select({ n: count() }).from(orders).where(eq(orders.status, "PAYMENT_SUBMITTED")),
     db
       .select({ cents: sql<number>`coalesce(sum(${orders.totalCents}), 0)` })
       .from(orders)
@@ -117,6 +122,7 @@ export async function overview() {
   return {
     ordersToday: today.n,
     awaitingPayment: awaiting.n,
+    paymentsToVerify: submitted.n,
     revenue7dCents: revenue.cents,
     shipped7d: shipped.n,
     ...prev,
@@ -135,11 +141,12 @@ export async function getOrderDetail(id: number) {
     .where(eq(orders.id, id))
     .limit(1);
   if (!row) return null;
-  const [items, events] = await Promise.all([
+  const [items, events, submissions] = await Promise.all([
     db.select().from(orderItems).where(eq(orderItems.orderId, id)).orderBy(asc(orderItems.id)),
     db.select().from(orderEvents).where(eq(orderEvents.orderId, id)).orderBy(desc(orderEvents.createdAt), desc(orderEvents.id)),
+    db.select().from(paymentSubmissions).where(eq(paymentSubmissions.orderId, id)).orderBy(desc(paymentSubmissions.id)),
   ]);
-  return { ...row.order, warehouseName: row.warehouseName, items, events };
+  return { ...row.order, warehouseName: row.warehouseName, items, events, submissions };
 }
 
 /** Everything an order email needs, from the stored snapshot (prices never re-computed). */
@@ -172,5 +179,6 @@ export async function orderEmailData(id: number): Promise<OrderEmailData | null>
     trackingUrl: o.trackingNumber ? trackingUrl(carriers, o.carrier, o.trackingNumber) : null,
     paymentRef: o.paymentRef,
     paymentMethod: o.paymentMethod || null,
+    paymentAdjustCents: o.paymentAdjustCents,
   };
 }

@@ -785,3 +785,125 @@
   outline: 3px solid #f0aa20;
   outline-offset: 2px;
 }
+
+/* Order page: pay + upload proof (docs/10 v2.1). Same card, border and button tokens as the live cart. */
+.lp-pay {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+  align-items: start;
+  margin-top: 24px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.lp-pay-card,
+.lp-pay-done {
+  display: grid;
+  gap: 10px;
+}
+.lp-pay-card p,
+.lp-pay-done p {
+  margin: 0;
+}
+.lp-pay-done {
+  border-color: #9fd3c7;
+  background: #f3fbf8;
+}
+.lp-pay-amount {
+  display: grid;
+  gap: 2px;
+}
+.lp-pay-amount span {
+  color: #536374;
+  font-size: 13px;
+}
+.lp-pay-amount strong {
+  color: #06142b;
+  font-size: 24px;
+}
+.lp-pay-details {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.lp-pay-details div {
+  display: grid;
+  gap: 2px;
+}
+.lp-pay-details dt {
+  color: #536374;
+  font-size: 13px;
+}
+.lp-pay-details dd {
+  margin: 0;
+  font-weight: 700;
+  color: #06142b;
+}
+.lp-pay-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lp-pay-copy code {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #d9e4ee;
+  border-radius: 6px;
+  background: #f6f9fc;
+  font: 600 13px ui-monospace, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.lp-pay-copy button {
+  flex: none;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid #075f6d;
+  border-radius: 999px;
+  background: #fff;
+  color: #075f6d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.lp-pay-qr {
+  width: 148px;
+  height: 148px;
+  padding: 4px;
+  border: 1px solid #d9e4ee;
+  border-radius: 8px;
+  background: #fff;
+}
+.lp-pay-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lp-pay-warn {
+  padding: 8px 10px;
+  border-left: 3px solid #f90;
+  background: #fff8ec;
+  color: #5b3c09;
+  font-size: 13px;
+}
+.lp-pay-form {
+  display: grid;
+  gap: 12px;
+}
+.lp-pay-form .checkout-button {
+  margin-top: 4px;
+  min-height: 40px;
+  font-size: 13px;
+}
+.lp-pay-form input[type="file"] {
+  font: inherit;
+  font-size: 13px;
+}
+/* Not <small>: inside .lp-field that is styled as a field error. */
+.lp-pay-hint {
+  color: #536374;
+  font-size: 12px;
+}

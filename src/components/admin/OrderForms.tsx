@@ -2,7 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useActionState, useState } from "react";
-import { resendOrderEmail, saveAdminNote, updateOrderStatus } from "@/lib/actions/admin-orders";
+import { approvePayment, rejectPayment, resendOrderEmail, saveAdminNote, updateOrderStatus } from "@/lib/actions/admin-orders";
 import type { FormState } from "@/lib/actions/auth";
 import { Button, Field, FormMessage, Input, Select, STATUS_LABEL, Textarea } from "./ui";
 
@@ -106,5 +106,60 @@ export function CopyButton({ text }: { text: string }) {
       {done ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
       {done ? "Copied" : "Copy"}
     </Button>
+  );
+}
+
+/** Approve a customer's proof (docs/10 P1, P5): the admin has checked the wallet or bank account. */
+export function ApprovePaymentForm({ orderId, submissionId, stockShort }: { orderId: number; submissionId: number; stockShort: string[] }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(approvePayment, {});
+  return (
+    <form action={action} className="grid gap-2">
+      <input type="hidden" name="orderId" value={orderId} />
+      <input type="hidden" name="submissionId" value={submissionId} />
+      <Input name="note" maxLength={500} placeholder="Note (optional), e.g. received 0.0041 BTC, overpaid $3" />
+      {stockShort.length > 0 && (
+        <div className="rounded bg-amber-50 p-2 text-xs text-amber-900">
+          <p className="font-medium">Not enough counted stock: {stockShort.join("; ")}.</p>
+          <label className="mt-1 flex items-center gap-2">
+            <input type="checkbox" name="approveAnyway" /> Approve anyway (back-order)
+          </label>
+        </div>
+      )}
+      <FormMessage state={state} />
+      <div>
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Approve payment"}
+        </Button>
+        <span className="ml-3 text-xs text-slate-500">Marks the order paid, takes stock and emails the customer.</span>
+      </div>
+    </form>
+  );
+}
+
+/** Reject a customer's proof with a reason; the order goes back to waiting for payment and the customer is emailed. */
+export function RejectPaymentForm({ orderId, submissionId, reasons }: { orderId: number; submissionId: number; reasons: Record<string, string> }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(rejectPayment, {});
+  return (
+    <form action={action} className="grid gap-2">
+      <input type="hidden" name="orderId" value={orderId} />
+      <input type="hidden" name="submissionId" value={submissionId} />
+      <Select name="reason" required defaultValue="">
+        <option value="" disabled>
+          Reason…
+        </option>
+        {Object.entries(reasons).map(([k, v]) => (
+          <option key={k} value={k}>
+            {v}
+          </option>
+        ))}
+      </Select>
+      <Input name="note" maxLength={500} placeholder="Note for the customer (required for Other)" />
+      <FormMessage state={state} />
+      <div>
+        <Button type="submit" variant="danger" disabled={pending}>
+          {pending ? "Saving…" : "Reject proof"}
+        </Button>
+      </div>
+    </form>
   );
 }
