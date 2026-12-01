@@ -1,6 +1,6 @@
 {
   "node": {
-    "00ebdd39a2aac8ca7a7beae56a536c969076b50593": {
+    "00dab6e3b6eb85c5ac2666a159bcc11405ae74d014": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -10,7 +10,7 @@
       "exportedName": "pullCart",
       "filename": "src/lib/actions/customer.ts"
     },
-    "403694c403301584961e47049713f6fada7fdf7389": {
+    "4064022400db27b30acd43c5870ed8444c6712998c": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -20,17 +20,7 @@
       "exportedName": "pushCart",
       "filename": "src/lib/actions/customer.ts"
     },
-    "80216c99f3a8d1641a1f4cddc5ce4c75999ba48817": {
-      "workers": {
-        "app/(admin)/admin/(panel)/settings/page": {
-          "moduleId": 90806,
-          "async": false
-        }
-      },
-      "exportedName": "$$RSC_SERVER_CACHE_1",
-      "filename": "src/lib/queries/settings.ts"
-    },
-    "809cfd83290926a80954f25418ba61632ba772bfc5": {
+    "807ac2d200bfc79d62c888524cfcacab6c5ad44c44": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -40,7 +30,17 @@
       "exportedName": "$$RSC_SERVER_CACHE_0",
       "filename": "src/lib/queries/settings.ts"
     },
-    "00af0741039be3846820b9bc96d3ccaddd1882bf89": {
+    "80f92e284e60651595783ff467c375da8c8ac1db4b": {
+      "workers": {
+        "app/(admin)/admin/(panel)/settings/page": {
+          "moduleId": 90806,
+          "async": false
+        }
+      },
+      "exportedName": "$$RSC_SERVER_CACHE_1",
+      "filename": "src/lib/queries/settings.ts"
+    },
+    "00b022cf15bcabeeb13de6b0d16e0005adfa77e2cf": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -50,7 +50,7 @@
       "exportedName": "logout",
       "filename": "src/lib/actions/auth.ts"
     },
-    "60033e88060e946fdaf861afd3134638b985d80a30": {
+    "604ef096f6b464391ec77ffe32f4493a02f2a769e3": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -60,7 +60,7 @@
       "exportedName": "changePassword",
       "filename": "src/lib/actions/auth.ts"
     },
-    "60940abe9a81ddafa42622d353c17dd1a059123481": {
+    "60e1d5bf4c12da85d100586fd696c9520f5cda11ec": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -70,7 +70,7 @@
       "exportedName": "login",
       "filename": "src/lib/actions/auth.ts"
     },
-    "6002046eb81b337643e30a7b2a8fcb5ad7663b82eb": {
+    "60db7314b58b5ff94e2cd9cfc5e0650daf573ca39a": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -80,7 +80,7 @@
       "exportedName": "saveAnnouncement",
       "filename": "src/lib/actions/admin-settings.ts"
     },
-    "603d4cf09bdff5e5bfc88704016fac263d5b7cdfd6": {
+    "601c0348d1fb94acc8d42b07c71daa3f05ffafb3a5": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -90,7 +90,7 @@
       "exportedName": "saveCarriers",
       "filename": "src/lib/actions/admin-settings.ts"
     },
-    "60ab5c0717b4f05d00141d9938c53e20d0f2009b78": {
+    "6011ed1cdd86a50e607817bed03e65a09e3aefc9bc": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -100,7 +100,7 @@
       "exportedName": "saveCheckout",
       "filename": "src/lib/actions/admin-settings.ts"
     },
-    "607d7c1b9dd066927ce73517836a9a8cd7820ef7ec": {
+    "60d1e436fd80b87c2ffc6f57e063712d42819bb05d": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -110,7 +110,7 @@
       "exportedName": "saveContacts",
       "filename": "src/lib/actions/admin-settings.ts"
     },
-    "601c83853aaa4578596f7546ce917ea54597b44ede": {
+    "604df4493640eb2960a1356d3d5d3f90a322e66bcf": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -120,7 +120,7 @@
       "exportedName": "saveHotProducts",
       "filename": "src/lib/actions/admin-settings.ts"
     },
-    "60260f333bc029989fbf7a6640f9b3a6db5e35f8a1": {
+    "60fc0347a7166ff1f4462e2e8102b1222770e218ec": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,
@@ -130,7 +130,7 @@
       "exportedName": "savePaymentMethods",
       "filename": "src/lib/actions/admin-settings.ts"
     },
-    "60027a39d9f11fec785c64b759e0ee5971453b9eb9": {
+    "6068c8c830c6e98466ccff4147971d2b1c137dd2c1": {
       "workers": {
         "app/(admin)/admin/(panel)/settings/page": {
           "moduleId": 90806,

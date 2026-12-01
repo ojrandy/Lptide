@@ -1,0 +1,3 @@
+{
+  "/api/cron/payments/route": "app/api/cron/payments/route.js"
+}

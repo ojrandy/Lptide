@@ -43,6 +43,7 @@
   "/(store)/[lang]/reset-password/page": "/[lang]/reset-password",
   "/_global-error/page": "/_global-error",
   "/_not-found/page": "/_not-found",
+  "/api/cron/payments/route": "/api/cron/payments",
   "/auth/google/callback/route": "/auth/google/callback",
   "/auth/google/route": "/auth/google",
   "/robots.txt/route": "/robots.txt",

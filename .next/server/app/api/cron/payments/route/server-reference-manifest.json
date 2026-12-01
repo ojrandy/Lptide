@@ -1,0 +1,25 @@
+{
+  "node": {
+    "807ac2d200bfc79d62c888524cfcacab6c5ad44c44": {
+      "workers": {
+        "app/api/cron/payments/route": {
+          "moduleId": 55909,
+          "async": false
+        }
+      },
+      "exportedName": "$$RSC_SERVER_CACHE_0",
+      "filename": "src/lib/queries/settings.ts"
+    },
+    "80f92e284e60651595783ff467c375da8c8ac1db4b": {
+      "workers": {
+        "app/api/cron/payments/route": {
+          "moduleId": 55909,
+          "async": false
+        }
+      },
+      "exportedName": "$$RSC_SERVER_CACHE_1",
+      "filename": "src/lib/queries/settings.ts"
+    }
+  },
+  "edge": {}
+}

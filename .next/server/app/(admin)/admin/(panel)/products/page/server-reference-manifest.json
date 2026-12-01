@@ -1,6 +1,6 @@
 {
   "node": {
-    "00ebdd39a2aac8ca7a7beae56a536c969076b50593": {
+    "00dab6e3b6eb85c5ac2666a159bcc11405ae74d014": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -10,7 +10,7 @@
       "exportedName": "pullCart",
       "filename": "src/lib/actions/customer.ts"
     },
-    "403694c403301584961e47049713f6fada7fdf7389": {
+    "4064022400db27b30acd43c5870ed8444c6712998c": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -20,17 +20,7 @@
       "exportedName": "pushCart",
       "filename": "src/lib/actions/customer.ts"
     },
-    "80216c99f3a8d1641a1f4cddc5ce4c75999ba48817": {
-      "workers": {
-        "app/(admin)/admin/(panel)/products/page": {
-          "moduleId": 43296,
-          "async": false
-        }
-      },
-      "exportedName": "$$RSC_SERVER_CACHE_1",
-      "filename": "src/lib/queries/settings.ts"
-    },
-    "809cfd83290926a80954f25418ba61632ba772bfc5": {
+    "807ac2d200bfc79d62c888524cfcacab6c5ad44c44": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -40,7 +30,17 @@
       "exportedName": "$$RSC_SERVER_CACHE_0",
       "filename": "src/lib/queries/settings.ts"
     },
-    "00af0741039be3846820b9bc96d3ccaddd1882bf89": {
+    "80f92e284e60651595783ff467c375da8c8ac1db4b": {
+      "workers": {
+        "app/(admin)/admin/(panel)/products/page": {
+          "moduleId": 43296,
+          "async": false
+        }
+      },
+      "exportedName": "$$RSC_SERVER_CACHE_1",
+      "filename": "src/lib/queries/settings.ts"
+    },
+    "00b022cf15bcabeeb13de6b0d16e0005adfa77e2cf": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -50,7 +50,7 @@
       "exportedName": "logout",
       "filename": "src/lib/actions/auth.ts"
     },
-    "60033e88060e946fdaf861afd3134638b985d80a30": {
+    "604ef096f6b464391ec77ffe32f4493a02f2a769e3": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -60,7 +60,7 @@
       "exportedName": "changePassword",
       "filename": "src/lib/actions/auth.ts"
     },
-    "60940abe9a81ddafa42622d353c17dd1a059123481": {
+    "60e1d5bf4c12da85d100586fd696c9520f5cda11ec": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -70,7 +70,7 @@
       "exportedName": "login",
       "filename": "src/lib/actions/auth.ts"
     },
-    "60c6eec84105b15b6ed24394b57faa4ca439252d2e": {
+    "60ffeefae68e56699b847160e0d0387c016aa474ed": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -80,7 +80,7 @@
       "exportedName": "removeImage",
       "filename": "src/lib/actions/admin-products.ts"
     },
-    "60319464a4dd5e0063cf9be998d643c68322db7e24": {
+    "60d2cd25b6a1bc9cb89007188e5726bf135c59d464": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -90,7 +90,7 @@
       "exportedName": "saveBasics",
       "filename": "src/lib/actions/admin-products.ts"
     },
-    "609f134fc340665ae85f01a05fa7c6574a9c17c540": {
+    "603a52f760f3bc0828b652a28183bc6e125e7b6c79": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -100,7 +100,7 @@
       "exportedName": "saveContent",
       "filename": "src/lib/actions/admin-products.ts"
     },
-    "6099a654cf55811b9d88e82aad2f4d0ab0b182d468": {
+    "60493a56e4ae2e42bb2faaef633db8367e025c44ef": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -110,7 +110,7 @@
       "exportedName": "savePrice",
       "filename": "src/lib/actions/admin-products.ts"
     },
-    "604648e5ed232ee30089e73d7cef6fb9dfbc59ffc0": {
+    "602cd17341412a3eea0a3352363a2928968e61471e": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -120,7 +120,7 @@
       "exportedName": "setEnabled",
       "filename": "src/lib/actions/admin-products.ts"
     },
-    "602d78db5eedb83da69d505fdae023aab111127965": {
+    "60db75adc68183846d9fd7f8b70cb6952144609084": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,
@@ -130,7 +130,7 @@
       "exportedName": "uploadCoa",
       "filename": "src/lib/actions/admin-products.ts"
     },
-    "600a0a86e1d64bc694df8e709c8a0d64a801075972": {
+    "60aa90982440560deea5319326c71fb05931187c1e": {
       "workers": {
         "app/(admin)/admin/(panel)/products/page": {
           "moduleId": 43296,

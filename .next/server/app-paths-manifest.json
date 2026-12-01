@@ -43,6 +43,7 @@
   "/(store)/[lang]/reset-password/page": "app/(store)/[lang]/reset-password/page.js",
   "/_global-error/page": "app/_global-error/page.js",
   "/_not-found/page": "app/_not-found/page.js",
+  "/api/cron/payments/route": "app/api/cron/payments/route.js",
   "/auth/google/callback/route": "app/auth/google/callback/route.js",
   "/auth/google/route": "app/auth/google/route.js",
   "/robots.txt/route": "app/robots.txt/route.js",

@@ -960,6 +960,12 @@
       "namedRegex": "^/admin/shipping(?:/)?$"
     },
     {
+      "page": "/api/cron/payments",
+      "regex": "^/api/cron/payments(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/cron/payments(?:/)?$"
+    },
+    {
       "page": "/auth/google",
       "regex": "^/auth/google(?:/)?$",
       "routeKeys": {},

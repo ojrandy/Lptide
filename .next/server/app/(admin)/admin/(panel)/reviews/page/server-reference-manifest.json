@@ -1,6 +1,6 @@
 {
   "node": {
-    "00ebdd39a2aac8ca7a7beae56a536c969076b50593": {
+    "00dab6e3b6eb85c5ac2666a159bcc11405ae74d014": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -10,7 +10,7 @@
       "exportedName": "pullCart",
       "filename": "src/lib/actions/customer.ts"
     },
-    "403694c403301584961e47049713f6fada7fdf7389": {
+    "4064022400db27b30acd43c5870ed8444c6712998c": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -20,17 +20,7 @@
       "exportedName": "pushCart",
       "filename": "src/lib/actions/customer.ts"
     },
-    "80216c99f3a8d1641a1f4cddc5ce4c75999ba48817": {
-      "workers": {
-        "app/(admin)/admin/(panel)/reviews/page": {
-          "moduleId": 61512,
-          "async": false
-        }
-      },
-      "exportedName": "$$RSC_SERVER_CACHE_1",
-      "filename": "src/lib/queries/settings.ts"
-    },
-    "809cfd83290926a80954f25418ba61632ba772bfc5": {
+    "807ac2d200bfc79d62c888524cfcacab6c5ad44c44": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -40,7 +30,17 @@
       "exportedName": "$$RSC_SERVER_CACHE_0",
       "filename": "src/lib/queries/settings.ts"
     },
-    "00af0741039be3846820b9bc96d3ccaddd1882bf89": {
+    "80f92e284e60651595783ff467c375da8c8ac1db4b": {
+      "workers": {
+        "app/(admin)/admin/(panel)/reviews/page": {
+          "moduleId": 61512,
+          "async": false
+        }
+      },
+      "exportedName": "$$RSC_SERVER_CACHE_1",
+      "filename": "src/lib/queries/settings.ts"
+    },
+    "00b022cf15bcabeeb13de6b0d16e0005adfa77e2cf": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -50,7 +50,7 @@
       "exportedName": "logout",
       "filename": "src/lib/actions/auth.ts"
     },
-    "60033e88060e946fdaf861afd3134638b985d80a30": {
+    "604ef096f6b464391ec77ffe32f4493a02f2a769e3": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -60,7 +60,7 @@
       "exportedName": "changePassword",
       "filename": "src/lib/actions/auth.ts"
     },
-    "60940abe9a81ddafa42622d353c17dd1a059123481": {
+    "60e1d5bf4c12da85d100586fd696c9520f5cda11ec": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -70,7 +70,7 @@
       "exportedName": "login",
       "filename": "src/lib/actions/auth.ts"
     },
-    "609e135062a884dd86118c97648ec12355f84a6f1b": {
+    "604ef1d09c0e453dcb65b15e3e79d09b6e5e75e934": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -80,7 +80,7 @@
       "exportedName": "decideAffiliate",
       "filename": "src/lib/actions/admin-affiliates.ts"
     },
-    "6046540d947306dfd4b2726ee84d84251b2e79e01e": {
+    "6029724a444c1a56804ba93a9771b4bcd6b5587301": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -90,7 +90,7 @@
       "exportedName": "recordPayout",
       "filename": "src/lib/actions/admin-affiliates.ts"
     },
-    "6033762930bb2976e7ffbe4c17b31c3b9fa22f24bd": {
+    "6080f8613f4cb2eb3dc8249530a0ba3823e1f98d5c": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -100,7 +100,7 @@
       "exportedName": "saveAffiliateRules",
       "filename": "src/lib/actions/admin-affiliates.ts"
     },
-    "60792a4e4a00e9d0cc8bc6c335afb6a32bd7ec1aa5": {
+    "60c3c2b458ca1b6bf11340ec8cee2b00a71bb53c2f": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -110,7 +110,7 @@
       "exportedName": "moderateQuestion",
       "filename": "src/lib/actions/admin-reviews.ts"
     },
-    "60b36516e5eb317dba90a77b259244c30d62602ac2": {
+    "60eecd0ff8267411ea173f9882687396d51245291f": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
@@ -120,7 +120,7 @@
       "exportedName": "moderateReview",
       "filename": "src/lib/actions/admin-reviews.ts"
     },
-    "6003f74a16bc74398428ecfe773ecb7048e3dd3750": {
+    "608b0f1cd8acb6a15f0204754672e7071b693828c5": {
       "workers": {
         "app/(admin)/admin/(panel)/reviews/page": {
           "moduleId": 61512,
