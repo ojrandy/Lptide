@@ -1,6 +1,6 @@
 {
   "node": {
-    "00dab6e3b6eb85c5ac2666a159bcc11405ae74d014": {
+    "00d842cd729903ba4425d7033d53abcbaac532022b": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -10,7 +10,7 @@
       "exportedName": "pullCart",
       "filename": "src/lib/actions/customer.ts"
     },
-    "4064022400db27b30acd43c5870ed8444c6712998c": {
+    "4015a366c6d137f0cc7f6081099dbaa3a468930641": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -20,7 +20,7 @@
       "exportedName": "pushCart",
       "filename": "src/lib/actions/customer.ts"
     },
-    "807ac2d200bfc79d62c888524cfcacab6c5ad44c44": {
+    "807d046fee25ada60119624f6d25998996b6689844": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -30,7 +30,7 @@
       "exportedName": "$$RSC_SERVER_CACHE_0",
       "filename": "src/lib/queries/settings.ts"
     },
-    "80f92e284e60651595783ff467c375da8c8ac1db4b": {
+    "80fc8d01b66e4a063d1b2fad07a7c9dcbef30caecf": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -40,7 +40,7 @@
       "exportedName": "$$RSC_SERVER_CACHE_1",
       "filename": "src/lib/queries/settings.ts"
     },
-    "00b022cf15bcabeeb13de6b0d16e0005adfa77e2cf": {
+    "00798e587730712e4e952063ddf4fb988f5769bbba": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -50,7 +50,7 @@
       "exportedName": "logout",
       "filename": "src/lib/actions/auth.ts"
     },
-    "604ef096f6b464391ec77ffe32f4493a02f2a769e3": {
+    "6040171258ae93739987b556ad001dede33137da26": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -60,7 +60,7 @@
       "exportedName": "changePassword",
       "filename": "src/lib/actions/auth.ts"
     },
-    "60e1d5bf4c12da85d100586fd696c9520f5cda11ec": {
+    "60f05f77b7b97b0b421d884d2c0f79109f5a08131c": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -70,7 +70,7 @@
       "exportedName": "login",
       "filename": "src/lib/actions/auth.ts"
     },
-    "603b23c14e88e9d7a89ca16e1c0891ab7824abd2a9": {
+    "60f03417471e33c7cd00e2f9cc7b7e506b7040995d": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -80,7 +80,7 @@
       "exportedName": "deleteShippingRule",
       "filename": "src/lib/actions/admin-shipping.ts"
     },
-    "60d068b9de7db57b4cd4af4d6a93e2a14833ab3336": {
+    "60274329bc3bcc2968b1802ecb29948c264518da10": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,
@@ -90,7 +90,7 @@
       "exportedName": "previewShipping",
       "filename": "src/lib/actions/admin-shipping.ts"
     },
-    "609c2e15e88a24c5a182af2677031c0593c056dc33": {
+    "60cc7d61c0d7c1361289dc9eb94914ef76b7f24535": {
       "workers": {
         "app/(admin)/admin/(panel)/shipping/page": {
           "moduleId": 5460,

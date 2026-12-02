@@ -1,16 +1,6 @@
 {
   "node": {
-    "80073ddd5bad6865a8c8e2baa6ab50c58e479c1c38": {
-      "workers": {
-        "app/sitemap.xml/route": {
-          "moduleId": 95011,
-          "async": false
-        }
-      },
-      "exportedName": "$$RSC_SERVER_CACHE_0",
-      "filename": "src/lib/queries/products.ts"
-    },
-    "8098c920ab82ed369448793c02a0896e0a3b948054": {
+    "8020bf30ad28372242dda430bc68e1a01c281b69a6": {
       "workers": {
         "app/sitemap.xml/route": {
           "moduleId": 95011,
@@ -20,7 +10,7 @@
       "exportedName": "$$RSC_SERVER_CACHE_1",
       "filename": "src/lib/queries/products.ts"
     },
-    "80aedba4cb366bc756fb0db0d2b77e9127e22b29ca": {
+    "80360b1b3d9d2cae4f49fdd2781e6910842b7a715d": {
       "workers": {
         "app/sitemap.xml/route": {
           "moduleId": 95011,
@@ -30,7 +20,17 @@
       "exportedName": "$$RSC_SERVER_CACHE_3",
       "filename": "src/lib/queries/products.ts"
     },
-    "c0b2cf00431b71568565fedc0ed988e480d7c41087": {
+    "80d0a0badd572fd30aa6fbd5a490a03bf1fe9f3afd": {
+      "workers": {
+        "app/sitemap.xml/route": {
+          "moduleId": 95011,
+          "async": false
+        }
+      },
+      "exportedName": "$$RSC_SERVER_CACHE_0",
+      "filename": "src/lib/queries/products.ts"
+    },
+    "c076f9a5d5ee6ea87cf4aa245913298cb5616d0553": {
       "workers": {
         "app/sitemap.xml/route": {
           "moduleId": 95011,
@@ -40,7 +40,7 @@
       "exportedName": "$$RSC_SERVER_CACHE_2",
       "filename": "src/lib/queries/products.ts"
     },
-    "e0d99ac0879b91924a08225abc459820b2b9e3f16a": {
+    "e052767d0d7db9eea46e3d9730e1b4f8e4690e513c": {
       "workers": {
         "app/sitemap.xml/route": {
           "moduleId": 95011,
@@ -50,7 +50,7 @@
       "exportedName": "$$RSC_SERVER_CACHE_4",
       "filename": "src/lib/queries/products.ts"
     },
-    "807ac2d200bfc79d62c888524cfcacab6c5ad44c44": {
+    "807d046fee25ada60119624f6d25998996b6689844": {
       "workers": {
         "app/sitemap.xml/route": {
           "moduleId": 95011,
@@ -60,7 +60,7 @@
       "exportedName": "$$RSC_SERVER_CACHE_0",
       "filename": "src/lib/queries/settings.ts"
     },
-    "80f92e284e60651595783ff467c375da8c8ac1db4b": {
+    "80fc8d01b66e4a063d1b2fad07a7c9dcbef30caecf": {
       "workers": {
         "app/sitemap.xml/route": {
           "moduleId": 95011,
